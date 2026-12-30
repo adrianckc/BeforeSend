@@ -100,13 +100,31 @@ try {
         $matches=@([FreshNative]::Edits($dialog))
         if ($matches.Count -eq 1) {$matches[0]}
     } 'unambiguous native file edit'
-    if (-not [FreshNative]::SetName($edit,$out)) { throw 'File name write not confirmed' }
+    # Set the filename through the accessible value provider when offered,
+    # to generate the normal file-dialog change notification. Verify it.
+    $editElement=$ae::FromHandle($edit)
+    $valuePattern=$null
+    if ($editElement.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,[ref]$valuePattern)) {
+        $editElement.SetFocus()
+        $valuePattern.SetValue($out)
+        if ($valuePattern.Current.Value -ne $out) { throw 'UIA file name write not confirmed' }
+    } elseif (-not [FreshNative]::SetName($edit,$out)) { throw 'Native file name write not confirmed' }
     $confirm=Wait-For {
         $matches=@([FreshNative]::Buttons($dialog))
         if ($matches.Count -eq 1) {$matches[0]}
     } 'unambiguous native Save button'
-    if (-not [FreshNative]::Click($confirm)) { throw 'Native Save click failed or timed out' }
-    Wait-For { if (Test-Path -LiteralPath $out -PathType Leaf) { $true } } 'actual exported synthetic summary' | Out-Null
+    $saveElement=$ae::FromHandle($confirm)
+    $saveElement.SetFocus()
+    Invoke-Element $saveElement
+    try {
+        Wait-For { if (Test-Path -LiteralPath $out -PathType Leaf) { $true } } 'actual exported synthetic summary' | Out-Null
+    } catch {
+        Write-Output ("Owned app windows: " + ([FreshNative]::OwnedTitles([uint32]$proc.Id) -join '; '))
+        $texts=$window.FindAll($search::Descendants,[System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object {$_.Current.Name} | Where-Object {$_ -like 'Aggregate summary*' -or $_ -like 'Could not save*'}
+        Write-Output ("Scoped renderer notice: " + ($texts -join '; '))
+        Write-Output ("Test outputs: " + ((Get-ChildItem -LiteralPath (Split-Path -Parent $out) -Filter 'fresh-uia-summary*' -File).Name -join '; '))
+        throw
+    }
     $raw = Get-Content -LiteralPath $out -Raw -Encoding UTF8
     $report = $raw | ConvertFrom-Json
     if ($report.report_count -ne 3 -or $report.reports_with_coverage_limits -ne 2 -or $raw -match 'Demo budget|demo@example|sha256') { throw 'Unexpected summary content' }
