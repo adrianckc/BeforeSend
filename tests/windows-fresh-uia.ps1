@@ -5,6 +5,38 @@ if ($env:GITHUB_ACTIONS -ne 'true') {
     throw 'This fresh-runner test is intentionally restricted to disposable GitHub Actions.'
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class FreshNative {
+    public delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint flag);
+    [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder b, int len);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int len);
+    [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,string l,uint flags,uint ms,out IntPtr result);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,StringBuilder l,uint flags,uint ms,out IntPtr result);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,IntPtr l,uint flags,uint ms,out IntPtr result);
+    static uint Pid(IntPtr h) {uint p; GetWindowThreadProcessId(h,out p);return p;}
+    static bool Owned(IntPtr h,uint pid){for(int i=0;i<5&&h!=IntPtr.Zero;i++,h=GetWindow(h,4)){if(Pid(h)==pid)return true;}return false;}
+    static string Title(IntPtr h){var b=new StringBuilder(1024);GetWindowText(h,b,b.Capacity);return b.ToString();}
+    static string Class(IntPtr h){var b=new StringBuilder(256);GetClassName(h,b,b.Capacity);return b.ToString();}
+    public static string[] OwnedTitles(uint pid){var a=new List<string>();EnumWindows((h,l)=>{if(Owned(h,pid)&&IsWindowVisible(h))a.Add(Class(h)+":"+Title(h));return true;},IntPtr.Zero);return a.ToArray();}
+    public static IntPtr[] Dialogs(uint pid){var a=new List<IntPtr>();EnumWindows((h,l)=>{if(Owned(h,pid)&&IsWindowVisible(h)&&Title(h).StartsWith("Save aggregate",StringComparison.OrdinalIgnoreCase))a.Add(h);return true;},IntPtr.Zero);return a.ToArray();}
+    public static IntPtr[] Edits(IntPtr h){var a=new List<IntPtr>();EnumChildWindows(h,(c,l)=>{int id=GetDlgCtrlID(c);if(IsWindowVisible(c)&&IsWindowEnabled(c)&&Class(c)=="Edit"&&(id==1001||id==1148||id==1152||Class(GetParent(c))=="ComboBox"))a.Add(c);return true;},IntPtr.Zero);return a.ToArray();}
+    public static IntPtr[] Buttons(IntPtr h){var a=new List<IntPtr>();EnumChildWindows(h,(c,l)=>{if(IsWindowVisible(c)&&IsWindowEnabled(c)&&Class(c)=="Button"&&GetDlgCtrlID(c)==1)a.Add(c);return true;},IntPtr.Zero);return a.ToArray();}
+    public static bool SetName(IntPtr h,string filename){IntPtr result; if(SendMessageTimeout(h,0x000C,IntPtr.Zero,filename,2,5000,out result)==IntPtr.Zero)return false;var b=new StringBuilder(4096);if(SendMessageTimeout(h,0x000D,(IntPtr)b.Capacity,b,2,5000,out result)==IntPtr.Zero)return false;return b.ToString()==filename;}
+    public static bool Click(IntPtr h){IntPtr result;return SendMessageTimeout(h,0x00F5,IntPtr.Zero,IntPtr.Zero,2,10000,out result)!=IntPtr.Zero;}
+}
+'@
 $ae = [System.Windows.Automation.AutomationElement]
 $search = [System.Windows.Automation.TreeScope]
 $exe = (Resolve-Path '.local/fresh-portable/beforesend-desktop.exe').Path
@@ -22,7 +54,7 @@ function Wait-For([scriptblock]$probe, [string]$label, [int]$seconds=40) {
         if ($proc.HasExited) { throw "App terminated: $($proc.ExitCode)" }
         try {
             $answer = & $probe
-            if ($null -ne $answer -and $answer -ne $false) { return $answer }
+            if ($null -ne $answer -and -not ($answer -is [bool] -and -not $answer)) { return $answer }
         } catch [System.Windows.Automation.ElementNotAvailableException] {}
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $until)
@@ -47,32 +79,33 @@ try {
     $sample = Wait-For { Named $window 'Try sample' } 'rendered Try sample button'
     Invoke-Element $sample
     $finding = Wait-For { Named $window 'Workbook contains hidden or very hidden worksheet(s).' } 'synthetic hidden-sheet finding'
+    Write-Output 'Fresh native renderer and synthetic hidden-sheet finding verified.'
     $save = Wait-For {
         $button=Named $window 'Save share summary'
         if ($button -and $button.Current.IsEnabled) {$button}
     } 'enabled share summary'
     Invoke-Element $save
-    # Native file-save dialog must belong to the launched application.
-    $dialog = Wait-For {
-        $pidCond = [System.Windows.Automation.PropertyCondition]::new($ae::ProcessIdProperty,$proc.Id)
-        $ae::RootElement.FindAll($search::Children,$pidCond) | Where-Object {
-            $_.Current.Name -like 'Save aggregate*'
-        } | Select-Object -First 1
-    } 'owned native save dialog'
-    $edit = Wait-For {
-        $cond=[System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
-        $dialog.FindAll($search::Descendants,$cond) | Where-Object {
-            $_.Current.AutomationId -in @('1001','1148','1152') -or $_.Current.Name -like 'File name*'
-        } | Select-Object -First 1
-    } 'native file name edit'
-    $value=$edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    $value.SetValue($out)
-    if ($value.Current.Value -ne $out) { throw 'File name write not confirmed' }
+    # Owned modal dialogs are not always direct UIA desktop children.
+    # Enumerate Win32 top-level windows by app PID or owner chain only.
+    try {
+        $dialog=Wait-For {
+            $matches=@([FreshNative]::Dialogs([uint32]$proc.Id))
+            if ($matches.Count -eq 1) {$matches[0]}
+        } 'owned native save dialog'
+    } catch {
+        Write-Output ("Scoped app windows: " + ([FreshNative]::OwnedTitles([uint32]$proc.Id) -join '; '))
+        throw
+    }
+    $edit=Wait-For {
+        $matches=@([FreshNative]::Edits($dialog))
+        if ($matches.Count -eq 1) {$matches[0]}
+    } 'unambiguous native file edit'
+    if (-not [FreshNative]::SetName($edit,$out)) { throw 'File name write not confirmed' }
     $confirm=Wait-For {
-        $cond=[System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
-        $dialog.FindAll($search::Descendants,$cond) | Where-Object {$_.Current.AutomationId -eq '1' -and $_.Current.IsEnabled} | Select-Object -First 1
-    } 'native Save button'
-    Invoke-Element $confirm
+        $matches=@([FreshNative]::Buttons($dialog))
+        if ($matches.Count -eq 1) {$matches[0]}
+    } 'unambiguous native Save button'
+    if (-not [FreshNative]::Click($confirm)) { throw 'Native Save click failed or timed out' }
     Wait-For { if (Test-Path -LiteralPath $out -PathType Leaf) { $true } } 'actual exported synthetic summary' | Out-Null
     $raw = Get-Content -LiteralPath $out -Raw -Encoding UTF8
     $report = $raw | ConvertFrom-Json
