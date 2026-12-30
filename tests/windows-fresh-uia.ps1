@@ -22,6 +22,8 @@ public static class FreshNative {
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder b, int len);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int len);
     [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent, IntPtr child);
+    [DllImport("user32.dll", SetLastError=true)] static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
     [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,string l,uint flags,uint ms,out IntPtr result);
     [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,StringBuilder l,uint flags,uint ms,out IntPtr result);
     [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,IntPtr l,uint flags,uint ms,out IntPtr result);
@@ -34,7 +36,12 @@ public static class FreshNative {
     public static IntPtr[] Edits(IntPtr h){var a=new List<IntPtr>();EnumChildWindows(h,(c,l)=>{int id=GetDlgCtrlID(c);if(IsWindowVisible(c)&&IsWindowEnabled(c)&&Class(c)=="Edit"&&(id==1001||id==1148||id==1152||Class(GetParent(c))=="ComboBox"))a.Add(c);return true;},IntPtr.Zero);return a.ToArray();}
     public static IntPtr[] Buttons(IntPtr h){var a=new List<IntPtr>();EnumChildWindows(h,(c,l)=>{if(IsWindowVisible(c)&&IsWindowEnabled(c)&&Class(c)=="Button"&&GetDlgCtrlID(c)==1)a.Add(c);return true;},IntPtr.Zero);return a.ToArray();}
     public static bool SetName(IntPtr h,string filename){IntPtr result; if(SendMessageTimeout(h,0x000C,IntPtr.Zero,filename,2,5000,out result)==IntPtr.Zero)return false;var b=new StringBuilder(4096);if(SendMessageTimeout(h,0x000D,(IntPtr)b.Capacity,b,2,5000,out result)==IntPtr.Zero)return false;return b.ToString()==filename;}
-    public static bool Click(IntPtr h){IntPtr result;return SendMessageTimeout(h,0x00F5,IntPtr.Zero,IntPtr.Zero,2,10000,out result)!=IntPtr.Zero;}
+    public static bool NotifySave(IntPtr dialog,IntPtr button){
+        // The normal BN_CLICKED notification of the exact enabled IDOK button.
+        // No path or control is fabricated, and output is independently checked.
+        return IsChild(dialog,button)&&IsWindowVisible(button)&&IsWindowEnabled(button)&&Class(button)=="Button"&&GetDlgCtrlID(button)==1
+            &&PostMessage(dialog,0x0111,(IntPtr)1,button);
+    }
 }
 '@
 $ae = [System.Windows.Automation.AutomationElement]
@@ -112,10 +119,10 @@ try {
         $matches=@([FreshNative]::Buttons($dialog))
         if ($matches.Count -eq 1) {$matches[0]}
     } 'unambiguous native Save button'
-    $saveElement=$ae::FromHandle($confirm)
-    # Runner window is not foreground; UIA Invoke does not require focus.
-    if (-not $saveElement.Current.IsEnabled) { throw "Scoped native Save not enabled" }
-    Invoke-Element $saveElement
+    # The hosted window cannot receive focus and its Win32 Save control does
+    # not expose InvokePattern. Send the usual BN_CLICKED notification from
+    # the verified enabled IDOK button to its own dialog; test actual output.
+    if (-not [FreshNative]::NotifySave($dialog,$confirm)) { throw 'Scoped native Save notification failed' }
     try {
         Wait-For { if (Test-Path -LiteralPath $out -PathType Leaf) { $true } } 'actual exported synthetic summary' | Out-Null
     } catch {
