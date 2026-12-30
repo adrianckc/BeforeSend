@@ -1,4 +1,5 @@
 //! BeforeSend: inspect only explicitly chosen files. No network, extraction, or edits.
+pub mod clean;
 use regex::Regex;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -103,39 +104,90 @@ fn ext(n: &str) -> String {
         .unwrap_or("")
         .to_ascii_lowercase()
 }
+// Refuse Windows alternate data streams and reserved device aliases, even if
+// a path appears to have an ordinary image extension.
+fn portable_file_name(name: &std::ffi::OsStr) -> bool {
+    let name = name.to_string_lossy();
+    if name.is_empty() || name.ends_with(['.', ' ']) || name.contains(':') {
+        return false;
+    }
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
+    if matches!(
+        stem.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
+    ) {
+        return false;
+    }
+    if stem
+        .strip_prefix("COM")
+        .or_else(|| stem.strip_prefix("LPT"))
+        .is_some_and(|n| {
+            matches!(
+                n,
+                "1" | "2"
+                    | "3"
+                    | "4"
+                    | "5"
+                    | "6"
+                    | "7"
+                    | "8"
+                    | "9"
+                    | "\u{00b9}"
+                    | "\u{00b2}"
+                    | "\u{00b3}"
+            )
+        })
+    {
+        return false;
+    }
+    true
+}
+fn read_source(path: &Path) -> std::io::Result<Vec<u8>> {
+    #[cfg(windows)]
+    if !path.file_name().is_some_and(portable_file_name) {
+        return Err(std::io::Error::other(
+            "alternate stream, device or invalid filename",
+        ));
+    }
+
+    #[cfg(windows)]
+    {
+        if matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if !matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
+        {
+            return Err(std::io::Error::other("non-local device or UNC path"));
+        }
+    }
+    let metadata = std::fs::symlink_metadata(path)?;
+    if !metadata.file_type().is_file() {
+        return Err(std::io::Error::other("not a regular non-link file"));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+
+        // Reject offline, reparse and recall-on-open/data-access: do not hydrate known cloud placeholders.
+        if metadata.file_attributes() & (0x1000 | 0x400 | 0x40000 | 0x400000) != 0 {
+            return Err(std::io::Error::other("offline or reparse file"));
+        }
+    }
+    let file = File::open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("not a regular file"));
+    }
+    let mut buf = Vec::new();
+    file.take((FILE_LIMIT + 1) as u64).read_to_end(&mut buf)?;
+    Ok(buf)
+}
 pub fn inspect_file(path: &Path) -> Report {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let mut report = Report::new(&name, &[]);
     report.sha256.clear();
-    let result = (|| -> std::io::Result<Vec<u8>> {
-        #[cfg(windows)]
-        {
-            if matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if !matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
-            {
-                return Err(std::io::Error::other("non-local device or UNC path"));
-            }
-        }
-        let metadata = std::fs::symlink_metadata(path)?;
-        if !metadata.file_type().is_file() {
-            return Err(std::io::Error::other("not a regular non-link file"));
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::MetadataExt;
-
-            // Reject offline, reparse and recall-on-open/data-access: do not hydrate known cloud placeholders.
-            if metadata.file_attributes() & (0x1000 | 0x400 | 0x40000 | 0x400000) != 0 {
-                return Err(std::io::Error::other("offline or reparse file"));
-            }
-        }
-        let file = File::open(path)?;
-        if !file.metadata()?.is_file() {
-            return Err(std::io::Error::other("not a regular file"));
-        }
-        let mut buf = Vec::new();
-        file.take((FILE_LIMIT + 1) as u64).read_to_end(&mut buf)?;
-        Ok(buf)
-    })();
+    let result = read_source(path);
     match result {
         Ok(data) if data.len() <= FILE_LIMIT => inspect(&name, &data),
         Ok(_) => {
@@ -354,7 +406,14 @@ fn png(r: &mut Report, d: &[u8], loc: &str) {
             r.limit(format!("{loc}: PNG chunk checksum mismatch."));
         }
         match tag {
-            b"IHDR" => ihdr = true,
+            b"IHDR" => {
+                ihdr = true;
+                if payload.len()==13 && matches!(payload[9], 4|6) {
+                    r.add("png_transparency_hint","review",loc,"PNG has an alpha channel. Invisible pixels may retain color data; pixel content is not inspected.","Do not use transparency to conceal sensitive information. Use a trusted image editor to remove sensitive pixels before sharing.");
+                }
+            },
+            b"tRNS" => r.add("png_transparency_hint","review",loc,"PNG has transparency. Invisible pixels may retain color data; pixel content is not inspected.","Do not use transparency to conceal sensitive information. Use a trusted image editor to remove sensitive pixels before sharing."),
+            b"acTL" => r.add("png_animation","review",loc,"Animated PNG may contain additional frames.","Review every frame. This version refuses animated PNG cleanup."),
             b"IDAT" => idat = true,
             b"eXIf" => {
                 r.add(
@@ -376,6 +435,13 @@ fn png(r: &mut Report, d: &[u8], loc: &str) {
                     );
                 }
             }
+            b"tIME" => r.add(
+                "png_time",
+                "review",
+                loc,
+                "PNG modification timestamp exists.",
+                "Review timestamp metadata before sharing.",
+            ),
             b"tEXt" | b"zTXt" | b"iTXt" => {
                 r.add(
                     "png_text",

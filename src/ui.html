@@ -10,20 +10,21 @@ main{max-width:1240px;margin:auto;padding:26px 32px 48px}.hero{display:grid;grid
 .file{margin:0 0 10px;border:1px solid var(--rule);background:var(--panel);border-radius:10px;overflow:hidden}.file summary{padding:13px 15px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none}.file summary::before{content:'▸';color:var(--muted)}.file[open] summary::before{content:'▾'}.fileName{flex:1;font-weight:700;overflow-wrap:anywhere}.badge{font-size:11px;font-weight:750;border-radius:5px;padding:4px 8px;background:#e3ece1;color:#265e4e;white-space:nowrap}.badge.partial,.badge.review{color:#914e2f;background:#f7e5d9}.fileBody{border-top:1px solid var(--rule);padding:14px}.item{display:grid;grid-template-columns:90px 1fr;gap:11px;padding:11px 0;border-bottom:1px solid #e2e6dd}.item:last-child{border-bottom:0}.level{font-size:12px;font-weight:800;color:#914e2f}.level.high{color:#a52a27}.detail{font-weight:650;color:var(--ink);overflow-wrap:anywhere}.location{font:12px/1.6 Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}.tip{font-size:13px;color:var(--muted)}.limit{padding:9px 12px;border-left:3px solid #d49a57;background:#f8f3e6;margin:12px 0 0;font-size:13px}.limit li{overflow-wrap:anywhere}.empty{margin:5px 0;padding:32px;text-align:center;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}footer{color:var(--muted);font-size:12px;margin-top:24px}.hash{font:11px Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;color:var(--muted)}@media(max-width:780px){main{padding:20px}header{padding:0 20px}.hero{grid-template-columns:1fr;gap:10px}h1{font-size:35px}}
 </style></head>
 <body><header><div class="brand"><span class="logo" aria-hidden="true">✓</span>BeforeSend</div><div class="local"><span class="dot"></span>Local only · no uploads</div></header>
-<main><div class="hero"><div><span class="eyebrow">Privacy preflight / 0.1 preview</span><h1>Know what goes<br>with your files.</h1><p>See selected metadata, hidden document structures and credential hints before sharing. Nothing is changed, sent or extracted.</p></div><div class="drop"><strong>Drop files here</strong><p class="small">JPEG · PNG · Office · PDF · ZIP · text<br>Up to 50 files, 32 MiB each</p><div class="buttons"><button class="primary" id="choose">Choose files</button><button id="demo">Try sample</button></div></div></div>
+<main><div class="hero"><div><span class="eyebrow">Privacy preflight / 0.2 preview</span><h1>Know what goes<br>with your files.</h1><p>See selected metadata, hidden document structures and credential hints before sharing. Originals stay unchanged. Inspect locally, or create a separate limited image metadata copy.</p></div><div class="drop"><strong>Drop files here</strong><p class="small">JPEG · PNG · Office · PDF · ZIP · text<br>Up to 50 files, 32 MiB each</p><div class="buttons"><button class="primary" id="choose">Choose files</button><button id="demo">Try sample</button></div></div></div>
 <div class="summary"><div class="stat"><b id="files">0</b><span>FILES INSPECTED / ATTEMPTED</span></div><div class="stat"><b id="findings">0</b><span>FINDINGS TO REVIEW</span></div><div class="stat"><b id="partial">0</b><span>FILES WITH COVERAGE LIMITS</span></div></div>
-<div class="section"><h2>Inspection report</h2><button id="save" disabled>Save JSON report</button></div><div id="notice" class="notice" role="status" aria-live="polite"></div>
-<div id="results"><div class="empty"><strong>Start with a file or try the sample.</strong><p>Only selected files are read. Reports never contain detected credential values.</p></div></div>
-<footer>Not a malware scanner or DLP guarantee. “No findings” means no configured checks matched, not that the file is safe. PDF redaction integrity and image pixels are not verified. Review every limitation.</footer></main>
+<div class="section"><h2>Inspection report</h2><div class="buttons"><button id="clean" disabled title="Select one JPEG or PNG. Creates a new file only; selected metadata, not full anonymity.">Create image copy</button><button id="save" disabled>Save JSON report</button></div></div><div id="notice" class="notice" role="status" aria-live="polite"></div>
+<div id="copy-summary" hidden class="limit" role="status"></div><div id="results"><div class="empty"><strong>Start with a file or try the sample.</strong><p>Only selected files are read. Reports never contain detected credential values.</p></div></div>
+<footer>Copy removes supported metadata blocks only; JPEG/PNG eligibility is conservative. Not an anonymization, malware or DLP guarantee. “No findings” means no configured checks matched, not that the file is safe. PDF redaction integrity and image pixels are not verified. Review every limitation.</footer></main>
 <script>
 const $=id=>document.getElementById(id);const send=x=>window.ipc.postMessage(x);
-$('choose').onclick=()=>send('choose');$('demo').onclick=()=>send('demo');$('save').onclick=()=>send('save');
+$('choose').onclick=()=>send('choose');$('demo').onclick=()=>send('demo');$('save').onclick=()=>send('save');$('clean').onclick=()=>send('clean');
 function node(t,txt,cls){const n=document.createElement(t);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
 window.notice=x=>{$('notice').textContent=x};
-window.busy=b=>{$('choose').disabled=b;$('demo').disabled=b;$('save').disabled=b; if(b)notice('Inspecting only the selected files…')};
-window.receive=rows=>{
+window.busy=b=>{$('choose').disabled=b;$('demo').disabled=b;$('save').disabled=b;$('clean').disabled=true; if(b)notice('Inspecting only the selected files…')};
+window.copySummary=removed=>{const b=$('copy-summary');b.hidden=false;b.textContent='Selected blocks removed: '+removed.length+' ('+[...new Set(removed)].join(', ')+'). Encoded image data retained and copy read back. Review both reports; not full anonymization.';const names=$('results').querySelectorAll('.fileName');if(names.length===2){names[0].textContent='ORIGINAL / '+names[0].textContent;names[1].textContent='NEW COPY / '+names[1].textContent;}};
+window.receive=(rows,canClean=false)=>{$('copy-summary').hidden=true;
  busy(false);notice(rows.length?'Inspection finished. Review all findings and coverage limits.':'No reports returned.');
- $('save').disabled=!rows.length;$('files').textContent=rows.length;
+ $('save').disabled=!rows.length;$('clean').disabled=!canClean;$('files').textContent=rows.length;
  $('findings').textContent=rows.reduce((a,x)=>a+x.report.findings.length,0);
  $('partial').textContent=rows.filter(x=>x.status==='partial').length;
  $('results').replaceChildren();
@@ -36,4 +37,5 @@ window.receive=rows=>{
  if(r.sha256)body.append(node('div','SHA-256: '+r.sha256,'hash'));card.append(body);$('results').append(card)
  }
 };
+window.addEventListener('DOMContentLoaded',()=>send('ready'));
 </script></body></html>

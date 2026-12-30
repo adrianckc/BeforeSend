@@ -2,3 +2,5 @@
 /.local/
 /dist/
 *.user-report.json
+__pycache__/
+*.pyc

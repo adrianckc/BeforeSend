@@ -12,6 +12,6 @@
 
 打開 `beforesend-desktop.exe`，先按 **Try sample**。目前桌面介面為英文。每次最多50檔、每檔32 MiB，壓縮檔有額外限額。任何未檢查部分均標示 partial。
 
-本版只做檢查，**不會自動清理或覆寫原檔**。不等於完整 DLP、惡意程式掃描或安全認證。JSON 報告可能包含檔名、壓縮檔成員路徑及雜湊，分享前請覆核。
+v0.2 支援逐一選擇符合條件的 JPEG/PNG，按 Create image copy 另存新檔，可移除指定 EXIF/GPS、XMP、文字及時間等 Metadata；保留編碼圖像及 ICC。原檔不變、拒絕覆寫、清理後重新核對。非正常 EXIF 旋轉、Progressive JPEG、多段掃描、APNG、損壞 CRC 或尾隨資料會拒絕清理。透明像素仍可能藏有 RGB，像素及保留 Metadata 未全面驗證，結果仍標示 PARTIAL。Office/PDF 暫不提供清理。不等於完整 DLP、惡意程式掃描或安全認證。JSON 報告可能包含檔名、壓縮檔成員路徑及雜湊，分享前請覆核。
 
 原創程式 MIT OR Apache-2.0 雙重授權；第三方授權保持不變。詳見 [英文文件](README.md)。
