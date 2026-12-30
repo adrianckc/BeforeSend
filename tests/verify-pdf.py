@@ -7,7 +7,7 @@ exe = Path('target') / sys.argv[1] / 'beforesend'
 packages = Path(os.environ.get("BEFORESEND_TEST_PDF_PACKAGES", str(Path(pypdf.__file__).parent.parent))).resolve()
 with tempfile.TemporaryDirectory(dir='.local') as folder:
     p = Path(folder) / 'sample.pdf'
-    def check(limit, email=False, runtime=sys.executable, package_dir=packages):
+    def check(limit, email=False, runtime=str(Path(sys.executable).resolve()), package_dir=packages):
         before = p.read_bytes()
         result = subprocess.run([exe,'pdf-text',runtime,package_dir,p],capture_output=True)
         assert result.returncode == 2 and p.read_bytes()==before, result.stderr
@@ -23,6 +23,12 @@ with tempfile.TemporaryDirectory(dir='.local') as folder:
     assert b'demo@example.invalid' not in p.read_bytes()
     check('pypdf text',True)
     check('absolute',runtime='python')
+    if os.name != 'nt':
+        # User explicitly supplies the real executable. A typical POSIX venv
+        # symlink is deliberately refused by the product's local-path guard.
+        alias = Path(folder).resolve() / 'linked-python'
+        alias.symlink_to(Path(sys.executable).resolve())
+        check('absolute', runtime=alias)
     # Version metadata is checked before any package code is imported.
     old = Path(folder).resolve() / 'old'
     (old / 'pypdf-6.10.2.dist-info').mkdir(parents=True)
@@ -44,4 +50,4 @@ with tempfile.TemporaryDirectory(dir='.local') as folder:
     check('Encrypted PDF')
     p.write_bytes(b'%PDF-broken')
     check('malformed')
-    print('PDF helper: 7 partial cases passed')
+    print('PDF helper:', 7 if os.name=='nt' else 8, 'partial cases passed')

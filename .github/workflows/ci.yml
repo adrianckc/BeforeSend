@@ -10,6 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
+    timeout-minutes: 15
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -28,10 +29,11 @@ jobs:
           else
             PY=.local/ci-pdf/bin/python
           fi
-          "$PY" -m pip install --disable-pip-version-check --no-cache-dir "pypdf==7.4.2" "reportlab==4.4.9"
+          "$PY" -m pip install --disable-pip-version-check --no-cache-dir "pypdf==7.4.2" "reportlab==4.4.9" "Pillow==12.2.0"
           "$PY" -P -B tests/verify-pdf.py release
       - name: Fresh Windows portable and native desktop verification
         if: runner.os == 'Windows'
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
