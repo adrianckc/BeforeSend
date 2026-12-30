@@ -109,11 +109,20 @@ class Process:
     kill=terminate
     def wait(self,timeout):
         assert self.k.WaitForSingleObject(self.handle,timeout*1000)==0
-proc=Process([str(exe),'--open',str(fixture),str(fixture)])
+# Use explicit Unicode environment with a regular process launch on the
+# disposable CI runner. Local runs retain the isolated desktop process.
+# Only localhost CDP is contacted; avoid inherited external proxy settings
+# redirecting this URI. No machine/browser policy is changed.
+env['NO_PROXY']=','.join(filter(None,[env.get('NO_PROXY',''),'127.0.0.1','localhost']))
+env['no_proxy']=','.join(filter(None,[env.get('no_proxy',''),'127.0.0.1','localhost']))
+os.environ['NO_PROXY']=env['NO_PROXY'];os.environ['no_proxy']=env['no_proxy']
+args=[str(exe),'--open',str(fixture),str(fixture)]
+proc=subprocess.Popen(args,env=env,cwd=exe.parent) if hosted else Process(args)
+loopback=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 try:
     for _ in range(160):
         if proc.poll() is not None:raise RuntimeError(f"desktop exited {proc.returncode}")
-        try:urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version",timeout=.3);break
+        try:loopback.open(f"http://127.0.0.1:{port}/json/version",timeout=.3);break
         except OSError:time.sleep(.25)
     else:
         windows=[]
@@ -121,10 +130,13 @@ try:
         def diagnose(h,l):
             pid=W.DWORD();u.GetWindowThreadProcessId(h,C.byref(pid))
             if pid.value==proc.pid:
-                windows.append((cls(h),title(h), [(cls(ch), title(ch)) for ch in children(h) if cls(ch)=="Static"]))
+                windows.append((cls(h),title(h), [(cls(ch), title(ch) if cls(ch)=="Static" else "") for ch in children(h)[:25]]))
             return True
         u.EnumDesktopWindows(W.HANDLE(desktop),diagnose,0)
-        raise RuntimeError("No WebView2 test endpoint; scoped app windows: "+repr(windows))
+        with socket.socket() as probe:
+            probe.settimeout(1)
+            listen=probe.connect_ex(("127.0.0.1",port))
+        raise RuntimeError("No WebView2 test endpoint; TCP connect result "+str(listen)+"; scoped app windows: "+repr(windows))
     with sync_playwright() as pw:
         browser=pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
         page=next(p for c in browser.contexts for p in c.pages if p.locator('#demo').count())
