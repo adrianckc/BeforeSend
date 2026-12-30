@@ -254,3 +254,148 @@ fn stable_sha() {
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     );
 }
+
+#[test]
+fn split_runs_and_hidden_structures() {
+    let d=zip(&[
+ ("word/document.xml",br#"<document><p><r><vanish/><t>demo@exa</t></r><r><t>mple.invalid</t></r></p><pPrChange/></document>"#),
+ ("word/footnotes.xml",b"<p><t>demo</t></p>"),
+ ("word/_rels/document.xml.rels",br#"<Relationship Type="x/oleObject" Target="//demo.invalid"/>"#)]);
+    let r = inspect("d.docx", &d);
+    for c in [
+        "possible_email",
+        "office_hidden",
+        "word_revisions",
+        "word_notes",
+        "office_embedded",
+        "office_external_link",
+    ] {
+        assert!(codes(&r).contains(&c), "{c}")
+    }
+    let d = zip(&[(
+        "xl/sharedStrings.xml",
+        b"<sst><si><t>a@</t></si><si><t>example.invalid</t></si></sst>",
+    )]);
+    assert!(!codes(&inspect("d.xlsx", &d)).contains(&"possible_email"));
+    let d = zip(&[
+        (
+            "ppt/slides/slide1.xml",
+            br#"<sld show="0"><p><t>pass</t><t>word=DEMO_ONLY</t></p></sld>"#,
+        ),
+        ("ppt/notesSlides/notesSlide1.xml", b"<p><t>note</t></p>"),
+    ]);
+    let r = inspect("d.pptx", &d);
+    for c in ["possible_secret", "powerpoint_notes", "office_hidden"] {
+        assert!(codes(&r).contains(&c))
+    }
+}
+#[test]
+fn contact_checksum_and_no_values() {
+    for s in ["A123456(3)", "AB123456(9)"] {
+        let r = inspect("d.txt", s.as_bytes());
+        assert!(codes(&r).contains(&"possible_hkid"), "{s}");
+        assert!(!serde_json::to_string(&r).unwrap().contains(s));
+    }
+    for s in [
+        "A123456(4)",
+        "XA123456(3)",
+        "A12345630",
+        "AA12345(0)",
+        "A123456(3)x",
+    ] {
+        assert!(!codes(&inspect("d.txt", s.as_bytes())).contains(&"possible_hkid"))
+    }
+    let r = inspect("d.txt", b"+852 6123 4567\nrefresh_token=DEMO_ONLY");
+    for c in ["possible_secret", "possible_hk_phone"] {
+        assert!(codes(&r).contains(&c))
+    }
+    assert!(codes(&inspect("d.txt", b"61234567")).is_empty());
+}
+
+#[test]
+fn malformed_and_deep_xml_are_partial() {
+    for xml in [
+        "<a>".repeat(160) + &"</a>".repeat(160),
+        "<broken>".into(),
+        "<r>".to_string() + &"<a/>".repeat(100_002) + "</r>",
+    ] {
+        let d = zip(&[("word/document.xml", xml.as_bytes())]);
+        let r = inspect("d.docx", &d);
+        assert_eq!(r.status(), "partial");
+        assert!(r.limitations.iter().any(|s| s.contains("XML")));
+    }
+}
+#[test]
+fn findings_and_directory_caps() {
+    let members: Vec<_> = (0..501).map(|i| format!("item{i}.txt")).collect();
+    let entries: Vec<_> = members
+        .iter()
+        .map(|n| (n.as_str(), b"demo@example.invalid".as_slice()))
+        .collect();
+    let r = inspect("many.zip", &zip(&entries[..220]));
+    assert_eq!(r.findings.len(), 200);
+    assert!(r.limitations.iter().any(|s| s.contains("Finding limit")));
+    let r = inspect("many.zip", &zip(&entries));
+    assert!(r.findings.is_empty() && r.limitations.iter().any(|s| s.contains("500")));
+    let unsupported: Vec<_> = members
+        .iter()
+        .take(60)
+        .map(|s| format!("{s}.bad"))
+        .collect();
+    let items: Vec<_> = unsupported
+        .iter()
+        .map(|n| (n.as_str(), b"1".as_slice()))
+        .collect();
+    assert_eq!(inspect("a.zip", &zip(&items)).limitations.len(), 50);
+}
+#[test]
+fn aggregate_expansion_cap() {
+    let payload = vec![0u8; 2 * 1024 * 1024];
+    let d = zip(&[
+        ("a.bin", &payload),
+        ("b.bin", &payload),
+        ("c.bin", &payload),
+        ("d.bin", &payload),
+        ("e.bin", &payload),
+        ("f.bin", &payload),
+        ("late.txt", b"demo@example.invalid"),
+    ]);
+    let r = inspect("z.zip", &d);
+    assert!(!codes(&r).contains(&"possible_email"));
+    assert!(r.limitations.iter().any(|s| s.contains("budget")));
+}
+#[test]
+fn spoof_and_ambiguous_paths() {
+    for data in [
+        b"GIF89a".as_slice(),
+        b"MZtest",
+        b"abc\0def",
+        b"\x7fELF",
+        b"%PDF-1.4",
+    ] {
+        assert_eq!(inspect("a.txt", data).status(), "partial");
+    }
+    for name in ["a//b.txt", "NUL.txt", "a. /b", "a/./b", "a/b:stream"] {
+        let r = inspect("x.zip", &zip(&[(name, b"demo")]));
+        assert!(codes(&r).contains(&"archive_unsafe_path"), "{name}");
+    }
+}
+#[test]
+fn deterministic_truncations() {
+    let z = zip(&[("word/document.xml", b"<p><r><t>sample</t></r></p>")]);
+    for (name, buf) in [
+        ("d.docx", z),
+        ("d.png", sample_png()),
+        (
+            "d.jpg",
+            vec![255, 216, 255, 225, 0, 9, 12, 13, 14, 15, 16, 17, 18],
+        ),
+    ] {
+        for end in 0..buf.len() {
+            assert_eq!(inspect(name, &buf[..end]).status(), "partial");
+            if name != "d.docx" {
+                assert!(beforesend::clean::strip_image(&buf[..end]).is_err())
+            }
+        }
+    }
+}

@@ -218,3 +218,113 @@ fn output_ads_and_reserved_device_paths_refused() {
     fs::remove_file(input).unwrap();
     fs::remove_dir(d).unwrap();
 }
+
+#[test]
+fn batch_duplicate_collision_unsupported_and_scope() {
+    let d = dir();
+    let other = d.join("sub");
+    fs::create_dir(&other).unwrap();
+    let paths = [
+        d.join("same.png"),
+        other.join("same.png"),
+        d.join("demo.pdf"),
+    ];
+    let bytes = png(vec![chunk(b"tEXt", b"Demo")]);
+    for p in &paths[..2] {
+        fs::write(p, &bytes).unwrap();
+    }
+    fs::write(&paths[2], b"%PDF-1.4").unwrap();
+    let scans = paths.each_ref().map(|p| beforesend::inspect_file(p));
+    let items = beforesend::batch::run(&paths, &scans, &d, |_| true).unwrap();
+    assert_eq!(
+        items.iter().map(|i| i.outcome).collect::<Vec<_>>(),
+        ["copied_partial", "collision", "unsupported"]
+    );
+    assert_eq!(items[0].output.as_ref().unwrap().status(), "partial");
+    assert!(items[0].scope.contains("pixels"));
+    assert!(items[1].output.is_none());
+    assert_eq!(fs::read(&paths[0]).unwrap(), bytes);
+    let out = d.join("same.cleaned.png");
+    let old = fs::read(&out).unwrap();
+    assert_eq!(
+        beforesend::batch::run(&paths, &scans, &d, |_| true).unwrap()[0].outcome,
+        "collision"
+    );
+    assert_eq!(fs::read(out).unwrap(), old);
+    fs::remove_dir_all(d).unwrap();
+}
+#[test]
+fn batch_mutation_output_errors_and_cancel() {
+    let d = dir();
+    let paths = [d.join("a.png"), d.join("b.png"), d.join("c.png")];
+    for p in &paths {
+        fs::write(p, png(vec![chunk(b"tEXt", b"Demo")])).unwrap();
+    }
+    let scans = paths.each_ref().map(|p| beforesend::inspect_file(p));
+    let failed = beforesend::batch::run(&paths, &scans, &paths[0], |_| true).unwrap();
+    assert!(
+        failed
+            .iter()
+            .all(|i| i.output.is_none() && i.outcome == "failed")
+    );
+    fs::write(&paths[0], png(vec![chunk(b"tEXt", b"Changed")])).unwrap();
+    let items = beforesend::batch::run(&paths, &scans, &d, |i| i < 2).unwrap();
+    assert!(items[0].scope.contains("Source changed"));
+    assert!(!d.join("a.cleaned.png").exists());
+    assert!(items[1].output.is_some());
+    assert_eq!(items[2].outcome, "cancelled");
+    assert!(!d.join("c.cleaned.png").exists());
+    assert!(beforesend::batch::run(&paths, &[], &d, |_| true).is_err());
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn invalid_png_parameters_and_chunk_quota() {
+    let mut b = png(vec![chunk(b"tEXt", b"demo")]);
+    b[24] = 3;
+    let crc = crc32fast::hash(&b[12..29]).to_be_bytes();
+    b[29..33].copy_from_slice(&crc);
+    assert!(strip_image(&b).is_err());
+    assert!(strip_image(&png(vec![chunk(b"tEXt", b"a"); 4097])).is_err());
+}
+#[cfg(windows)]
+#[test]
+fn windows_linked_parent_is_refused() {
+    let d = dir();
+    let real = d.join("real");
+    let link = d.join("alias");
+    fs::create_dir(&real).unwrap();
+    let src = real.join("demo.png");
+    fs::write(&src, png(vec![chunk(b"tEXt", b"Demo")])).unwrap();
+    // A junction requires no developer-mode privilege. Paths are private synthetic test directories.
+    let result=std::process::Command::new("powershell.exe").args(["-NoProfile","-NonInteractive","-Command","New-Item -ItemType Junction -Path $env:TEST_ALIAS -Target $env:TEST_REAL -ErrorAction Stop"]).env("TEST_REAL",&real).env("TEST_ALIAS",&link).output().unwrap();
+    assert!(result.status.success());
+    assert!(
+        beforesend::inspect_file(&link.join("demo.png"))
+            .sha256
+            .is_empty()
+    );
+    assert!(clean_image_file(&src, &link.join("copy.png"), None).is_err());
+    assert!(!real.join("copy.png").exists());
+    fs::remove_dir(link).unwrap();
+    fs::remove_dir_all(d).unwrap();
+}
+#[cfg(unix)]
+#[test]
+fn unix_linked_parent_is_refused() {
+    let d = dir();
+    let real = d.join("real");
+    let link = d.join("alias");
+    fs::create_dir(&real).unwrap();
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let src = real.join("demo.png");
+    fs::write(&src, png(vec![chunk(b"tEXt", b"Demo")])).unwrap();
+    assert!(
+        beforesend::inspect_file(&link.join("demo.png"))
+            .sha256
+            .is_empty()
+    );
+    assert!(clean_image_file(&src, &link.join("copy.png"), None).is_err());
+    fs::remove_file(link).unwrap();
+    fs::remove_dir_all(d).unwrap();
+}

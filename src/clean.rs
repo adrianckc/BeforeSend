@@ -36,19 +36,22 @@ pub fn strip_image(data: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
     if data.len() > FILE_LIMIT {
         return Err(reject("Image exceeds 32 MiB."));
     }
-    let (out, removed) = if data.starts_with(b"\x89PNG\r\n\x1a\n") {
-        strip_png(data)?
-    } else if data.starts_with(b"\xff\xd8") {
-        strip_jpeg(data)?
-    } else {
-        return Err(reject("Only eligible JPEG and PNG images can be cleaned."));
-    };
+    let (out, removed) = image_payload(data)?;
     if removed.is_empty() {
         return Err(reject(
             "No supported metadata blocks were found; no copy created.",
         ));
     }
     Ok((out, removed))
+}
+pub(crate) fn image_payload(data: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
+    if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+        strip_png(data)
+    } else if data.starts_with(b"\xff\xd8") {
+        strip_jpeg(data)
+    } else {
+        Err(reject("Only eligible JPEG and PNG images can be cleaned."))
+    }
 }
 fn strip_png(d: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
     let mut out = d[..8].to_vec();
@@ -60,7 +63,7 @@ fn strip_png(d: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
     let mut chunks = 0usize;
     while pos + 12 <= d.len() {
         chunks += 1;
-        if chunks > 100_000 {
+        if chunks > 4096 {
             return Err(reject("Too many PNG chunks."));
         }
         let n = u32::from_be_bytes(d[pos..pos + 4].try_into().unwrap()) as usize;
@@ -89,6 +92,15 @@ fn strip_png(d: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
             b"IHDR" => {
                 if header || n != 13 || payload[..4] == [0; 4] || payload[4..8] == [0; 4] {
                     return Err(reject("Invalid PNG header."));
+                }
+                if !matches!(
+                    (payload[9], payload[8]),
+                    (0, 1 | 2 | 4 | 8 | 16) | (2 | 4 | 6, 8 | 16) | (3, 1 | 2 | 4 | 8)
+                ) || payload[10] != 0
+                    || payload[11] != 0
+                    || payload[12] > 1
+                {
+                    return Err(reject("Invalid PNG encoding parameters."));
                 }
                 header = true;
                 None
@@ -143,7 +155,7 @@ fn strip_jpeg(d: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
     let mut count = 0usize;
     while pos < d.len() {
         count += 1;
-        if count > 100_000 {
+        if count > 4096 {
             return Err(reject("Too many JPEG segments."));
         }
         let start = pos;
@@ -291,6 +303,7 @@ pub(crate) fn output_path(path: &Path) -> io::Result<std::path::PathBuf> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    crate::check_local(parent)?;
     let parent = fs::canonicalize(parent)?;
     #[cfg(windows)]
     if matches!(parent.components().next(),Some(std::path::Component::Prefix(p)) if !matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))

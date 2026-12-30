@@ -6,24 +6,176 @@
 :root{color-scheme:light;--ink:#183733;--muted:#5b6e67;--paper:#f7f6ee;--panel:#fffef8;--rule:#d9ded2;--teal:#1c6a5b;--warn:#9c4a2c}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",sans-serif}button{font:inherit;cursor:pointer;border:1px solid var(--teal);border-radius:8px;padding:10px 17px;font-weight:650;color:var(--teal);background:transparent}button:hover{background:#dbeae0}button:focus-visible{outline:3px solid #dc9a42;outline-offset:2px}button:disabled{opacity:.48;cursor:default}.primary{color:white;background:var(--teal)}.primary:hover{background:#144f44}
 header{height:65px;display:flex;align-items:center;padding:0 32px;justify-content:space-between;border-bottom:1px solid var(--rule);background:var(--panel)}.brand{font-weight:800;letter-spacing:-.7px;font-size:24px}.logo{display:inline-grid;place-items:center;background:var(--teal);color:#fff;width:31px;height:31px;margin-right:9px;border-radius:8px;font-size:19px}.local{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}.dot{width:9px;height:9px;background:#267b59;border-radius:50%}
-main{max-width:1240px;margin:auto;padding:26px 32px 48px}.hero{display:grid;grid-template-columns:1.4fr 1fr;gap:26px;align-items:stretch}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:800;color:var(--teal)}h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-1.8px;margin:7px 0 9px;font-size:43px;line-height:1.1}p{margin:0;color:var(--muted)}.drop{border:1px dashed #8ca89a;border-radius:12px;background:#eff4ec;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:18px;gap:10px}.drop strong{font-size:18px}.buttons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.small{font-size:12px}.summary{margin:24px 0 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}.stat{background:var(--panel);padding:14px 17px}.stat b{font:32px/1.1 Georgia,serif;display:block}.stat span{color:var(--muted);font-size:12px}.section{display:flex;align-items:center;justify-content:space-between;margin:23px 0 10px}.section h2{margin:0;font-size:20px}.notice{color:var(--warn);min-height:24px;margin:8px 0;overflow-wrap:anywhere}
-.file{margin:0 0 10px;border:1px solid var(--rule);background:var(--panel);border-radius:10px;overflow:hidden}.file summary{padding:13px 15px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none}.file summary::before{content:'▸';color:var(--muted)}.file[open] summary::before{content:'▾'}.fileName{flex:1;font-weight:700;overflow-wrap:anywhere}.badge{font-size:11px;font-weight:750;border-radius:5px;padding:4px 8px;background:#e3ece1;color:#265e4e;white-space:nowrap}.badge.partial,.badge.review{color:#914e2f;background:#f7e5d9}.fileBody{border-top:1px solid var(--rule);padding:14px}.item{display:grid;grid-template-columns:90px 1fr;gap:11px;padding:11px 0;border-bottom:1px solid #e2e6dd}.item:last-child{border-bottom:0}.level{font-size:12px;font-weight:800;color:#914e2f}.level.high{color:#a52a27}.detail{font-weight:650;color:var(--ink);overflow-wrap:anywhere}.location{font:12px/1.6 Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}.tip{font-size:13px;color:var(--muted)}.limit{padding:9px 12px;border-left:3px solid #d49a57;background:#f8f3e6;margin:12px 0 0;font-size:13px}.limit li{overflow-wrap:anywhere}.empty{margin:5px 0;padding:32px;text-align:center;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}footer{color:var(--muted);font-size:12px;margin-top:24px}.hash{font:11px Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;color:var(--muted)}@media(max-width:780px){.summary{grid-template-columns:repeat(2,1fr)}main{padding:20px}header{padding:0 20px}.hero{grid-template-columns:1fr;gap:10px}h1{font-size:35px}}
+main{max-width:1240px;margin:auto;padding:26px 32px 48px}h1{font:normal 32px/1.2 Georgia,serif;letter-spacing:-.6px;margin:0 0 6px}
+.hero{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:20px;gap:14px;flex-wrap:wrap}
+.buttons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.small{font-size:12px}.summary{margin:24px 0 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}.stat{background:var(--panel);padding:14px 17px}.stat b{font:32px/1.1 Georgia,serif;display:block}.stat span{color:var(--muted);font-size:12px}.section{display:flex;align-items:center;justify-content:space-between;margin:23px 0 10px}.section h2{margin:0;font-size:20px}.notice{color:var(--warn);min-height:24px;margin:8px 0;overflow-wrap:anywhere}
+.file{margin:0 0 10px;border:1px solid var(--rule);background:var(--panel);border-radius:10px;overflow:hidden}.file summary{padding:13px 15px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none}.file summary::before{content:'▸';color:var(--muted)}.file[open] summary::before{content:'▾'}.fileName{flex:1;font-weight:700;overflow-wrap:anywhere}.badge{font-size:11px;font-weight:750;border-radius:5px;padding:4px 8px;background:#e3ece1;color:#265e4e;white-space:nowrap}.badge.partial,.badge.review{color:#914e2f;background:#f7e5d9}.fileBody{border-top:1px solid var(--rule);padding:14px}.item{display:grid;grid-template-columns:90px 1fr;gap:11px;padding:11px 0;border-bottom:1px solid #e2e6dd}.item:last-child{border-bottom:0}.level{font-size:12px;font-weight:800;color:#914e2f}.level.high{color:#a52a27}.detail{font-weight:650;color:var(--ink);overflow-wrap:anywhere}.location{font:12px/1.6 Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}.tip{font-size:13px;color:var(--muted)}.limit{padding:9px 12px;border-left:3px solid #d49a57;background:#f8f3e6;margin:12px 0 0;font-size:13px}.limit li{overflow-wrap:anywhere}.empty{margin:5px 0;padding:32px;text-align:center;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}footer{color:var(--muted);font-size:12px;margin-top:24px}.hash{font:11px Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;color:var(--muted)}input{width:6em;padding:7px;font:inherit}
+.section{flex-wrap:wrap;gap:8px}
+.section .buttons{justify-content:flex-start}
+#regions{overflow-wrap:anywhere;margin:14px 0}
+#editor{padding:16px;background:var(--panel);border:1px solid var(--rule);margin-bottom:18px}
+#editor h2{margin:0}
+#coords{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+header button,.section button{padding:7px 12px;font-size:14px}
+button:disabled{opacity:.62}
+header button{min-width:64px}
+.summary{border-radius:0;border-width:0 0 1px;margin:0 0 18px}
+.stat{display:flex;align-items:baseline;gap:10px;background:var(--paper)}
+.stat b{font:600 25px/1.2 "Segoe UI",sans-serif}
+.stat span,.small,.hash,footer,.badge{font-size:13px}
+#high,.level.high{color:var(--danger)}
+#partial,.level{color:var(--warn)}
+:root{--danger:#a52a27}
+.notice{color:var(--teal);font-weight:600}
+.file summary:focus-visible{outline:3px solid #dc9a42;outline-offset:-3px}
+.item{border-color:var(--rule)}
+.limit,.hash{margin-top:10px}
+.limit ul{margin:4px 0}
+.limit+.file{margin-top:6px}
+[lang=zh-HK] body{font-family:"Microsoft JhengHei UI","Segoe UI",sans-serif;line-height:1.65}
+[lang=zh-HK] h1{font:650 29px/1.3 "Microsoft JhengHei UI",sans-serif}
+.dark{color-scheme:dark;--ink:#eef6f1;--paper:#112421;--panel:#19312d;--teal:#95e2cb;--muted:#b8ccc4;--rule:#405954;--warn:#ffc38e;--danger:#ff9b90}
+.dark .primary,.dark .logo{color:#102f29}
+.dark button:hover{background:#31534b}
+.dark .primary:hover{background:#b5f6e2}
+.dark .limit,.dark .badge.review,.dark .badge.partial{background:#3c3027;color:#ffdab3}
+.dark .dot{background:var(--teal)}
+@media(max-width:900px){main{padding:18px}header{padding:0 18px}.stat{padding:10px}.hero{padding-bottom:14px}h1{font-size:27px}.local{gap:6px}}
+@media(max-width:720px){.summary{grid-template-columns:repeat(2,1fr)}header{height:auto;flex-wrap:wrap;gap:8px;padding:12px}.item{grid-template-columns:1fr;gap:3px}.file summary{flex-wrap:wrap}.fileName{min-width:120px}}
 </style></head>
-<body><header><div class="brand"><span class="logo" aria-hidden="true">✓</span>BeforeSend</div><div class="local"><span class="dot"></span>Local only · no uploads</div></header>
-<main><div class="hero"><div><span class="eyebrow">Privacy preflight / 0.3 preview</span><h1>Know what goes<br>with your files.</h1><p>See selected metadata, hidden document structures and credential and contact/payment hints before sharing. Originals stay unchanged. Inspect locally, or create a separate limited image metadata copy.</p></div><div class="drop"><strong>Drop files here</strong><p class="small">JPEG · PNG · Office · PDF · ZIP · text<br>Up to 50 files, 32 MiB each</p><div class="buttons"><button class="primary" id="choose">Choose files</button><button id="demo">Try sample</button></div></div></div>
-<div class="summary"><div class="stat"><b id="files">0</b><span>FILES INSPECTED / ATTEMPTED</span></div><div class="stat"><b id="findings">0</b><span>FINDINGS TO REVIEW</span></div><div class="stat"><b id="partial">0</b><span>FILES WITH COVERAGE LIMITS</span></div><div class="stat"><b id="high">0</b><span>FILES WITH HIGH FINDINGS</span></div></div>
-<div class="section"><h2>Inspection report</h2><div class="buttons"><button id="clean" disabled title="Select one JPEG or PNG. Creates a new file only; selected metadata, not full anonymity.">Create image copy</button><button id="save" disabled>Save detailed JSON</button><button id="save-summary" disabled title="Aggregate counts only. No filenames, locations, hashes, byte sizes or snippets. Counts may reveal context.">Save share summary</button></div></div><p class="small">Share summary contains aggregate counts only; detailed JSON contains filenames, hashes and paths.</p><div id="notice" class="notice" role="status" aria-live="polite"></div>
+<body><header><div class="brand"><span class="logo" aria-hidden="true">✓</span>BeforeSend</div><div class="local"><span class="dot"></span><span>Local only · no uploads</span><button id="language">繁中</button><button id="theme">Dark</button></div></header>
+<main><div class="hero"><div><h1>Check before sharing</h1><p>Drop files here. Originals stay unchanged.</p><p class="small">JPEG · PNG · Office · PDF · ZIP · UTF-8　<span>50 files max · 32 MiB each</span></p></div>
+<div class="buttons"><button class="primary" id="choose">Choose files</button><button id="demo">Try sample</button></div></div>
+<div class="summary"><div class="stat"><b id="files">0</b><span>Reports</span></div><div class="stat"><b id="findings">0</b><span>Findings</span></div><div class="stat"><b id="partial">0</b><span>Partial reports</span></div><div class="stat"><b id="high">0</b><span>High-risk reports</span></div></div>
+<div class="section"><h2>Inspection report</h2><div class="buttons"><button id="ocr" hidden>Windows OCR</button><button id="preview" hidden>Mask regions</button><button id="batch" hidden>Batch copies</button><button id="cancel" hidden>Cancel after this file</button><button id="clean" disabled title="Select one JPEG or PNG. Creates a new file only; selected metadata, not full anonymity.">Create image copy</button><button id="save" disabled>Save detailed JSON</button><button id="save-summary" disabled title="Aggregate counts only. No filenames, locations, hashes, byte sizes or snippets. Counts may reveal context.">Save share summary</button></div></div><p class="small">Share summary includes counts only. Detailed JSON includes filenames, hashes and paths.</p><div id="notice" class="notice" role="status" aria-live="polite"></div>
+<section id="editor" hidden><h2>Mask regions</h2><p id="dimensions"></p>
+<p>Drag over the preview or enter original pixel coordinates from the top left. Check the saved PNG at full size. Areas outside your selection remain unverified.</p>
+<canvas id="canvas" style="display:block;max-width:100%;touch-action:none;cursor:crosshair;outline:1px solid var(--rule);margin:12px auto"></canvas>
+<form id="coords"><label>X <input type="number" min="0" required></label> <label>Y <input type="number" min="0" required></label> <label><span>Width</span> <input type="number" min="1" required></label> <label><span>Height</span> <input type="number" min="1" required></label> <button>Add</button></form>
+<div id="regions"></div><div class="buttons"><button id="undo">Undo</button><button id="back">Back</button><button id="mask" class="primary">Save masked PNG</button></div></section>
 <div id="copy-summary" hidden class="limit" role="status"></div><div id="results"><div class="empty"><strong>Start with a file or try the sample.</strong><p>Only selected files are read. Finding messages omit matched values; detailed reports include filenames and paths.</p></div></div>
-<footer>Copy removes supported metadata blocks only; JPEG/PNG eligibility is conservative. Not an anonymization, malware or DLP guarantee. “No findings” means no configured checks matched, not that the file is safe. PDF redaction integrity and image pixels are not verified. Review every limitation.</footer></main>
+<footer>Review every limitation. Zero findings cannot certify privacy. Metadata copies retain pixels. PDF redaction is unverified.</footer></main>
 <script>
 const $=id=>document.getElementById(id);const send=x=>window.ipc.postMessage(x);
 $('choose').onclick=()=>send('choose');$('demo').onclick=()=>send('demo');$('save').onclick=()=>send('save');$('save-summary').onclick=()=>send('save-summary');$('clean').onclick=()=>send('clean');
 function node(t,txt,cls){const n=document.createElement(t);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
-window.notice=x=>{$('notice').textContent=x};
-window.busy=b=>{$('choose').disabled=b;$('demo').disabled=b;$('save').disabled=b;$('save-summary').disabled=b;$('clean').disabled=true; if(b)notice('Inspecting only the selected files…')};
-window.copySummary=removed=>{const b=$('copy-summary');b.hidden=false;b.textContent='Selected blocks removed: '+removed.length+' ('+[...new Set(removed)].join(', ')+'). Encoded image data retained and copy read back. Review both reports; not full anonymization.';const names=$('results').querySelectorAll('.fileName');if(names.length===2){names[0].textContent='ORIGINAL / '+names[0].textContent;names[1].textContent='NEW COPY / '+names[1].textContent;}};
+
+const labels={
+ 'Local only · no uploads':'只限本機 · 不會上載','Dark':'深色','Light':'淺色',
+ 'Check before sharing':'分享前檢查檔案','Drop files here. Originals stay unchanged.':'將檔案拖放到這裏。原檔會保持不變。','50 files max · 32 MiB each':'每次最多 50 個檔案，每個上限 32 MiB',
+ 'Choose files':'選擇檔案','Try sample':'試用範例','Reports':'報告','Findings':'發現項目','Partial reports':'檢查不完整','High-risk reports':'高風險報告',
+ 'Inspection report':'檢查報告','Windows OCR':'Windows 文字辨識','Mask regions':'遮蓋範圍','Batch copies':'批次另存圖片','Cancel after this file':'完成此檔後取消','Create image copy':'另存移除中繼資料的圖片','Save detailed JSON':'儲存詳細 JSON','Save share summary':'儲存分享摘要',
+ 'Share summary includes counts only. Detailed JSON includes filenames, hashes and paths.':'分享摘要只列統計數字。詳細 JSON 包含檔名、雜湊值及路徑。',
+ 'Start with a file or try the sample.':'選擇檔案或試用範例。','Only selected files are read. Finding messages omit matched values; detailed reports include filenames and paths.':'只讀取所選檔案。檢查結果不會引述配對內容，詳細報告會列出檔名及路徑。',
+ 'Review every limitation. Zero findings cannot certify privacy. Metadata copies retain pixels. PDF redaction is unverified.':'請逐項查看限制。未有發現並不保證安全。移除中繼資料會保留像素，PDF 遮蓋效果未經驗證。',
+ 'Drag over the preview or enter original pixel coordinates from the top left. Check the saved PNG at full size. Areas outside your selection remain unverified.':'在預覽上拖曳或輸入原圖左上角起計的像素座標。請用原尺寸覆核新 PNG，選取範圍以外的內容未經驗證。',
+ 'Width':'闊度','Height':'高度','Add':'加入','Undo':'復原','Back':'返回','Save masked PNG':'另存遮蓋後的 PNG',
+ 'HIGH':'高風險','HIGH + PARTIAL':'高風險 · 檢查不完整','HIGH REVIEW':'高風險 · 須覆核','PARTIAL':'檢查不完整','REVIEW':'須覆核','NO FINDINGS':'未有發現','Coverage limits':'檢查限制',
+ 'Inspection finished. Review high findings and coverage limits; share summary contains counts only.':'檢查完成。請先覆核高風險項目及檢查限制。',
+ 'Inspecting only the selected files…':'正在處理所選檔案…','No configured findings. Coverage may be incomplete.':'未有發現，檢查範圍可能不完整。',
+ 'Mask pixels checked. Review outside selected regions.':'已核對遮蓋像素，請另行覆核其他範圍。','Invalid rectangle or 32-region limit reached.':'範圍無效或已達 32 個範圍上限。',
+ 'Batch finished. Check each result. Copies remain PARTIAL.':'批次處理完成。請逐一覆核，每份複本仍有檢查限制。',
+ 'Flat RGB PNG · Mask pixels verified · Outside regions not certified.':'無透明度 RGB PNG · 已驗證遮蓋像素 · 其他範圍未經驗證',
+ 'Aggregate summary saved. Counts may still reveal context; review before sharing.':'已儲存摘要。統計數字仍可能透露資料，分享前請覆核。',
+ 'Detailed report saved. Review filenames, paths and hashes before forwarding.':'已儲存詳細報告。轉發前請覆核檔名、路徑及雜湊值。'
+};
+const findingsHK={
+ possible_email:'可能包含電郵地址', possible_hkid:'香港身份證號碼格式及校驗碼吻合', possible_secret:'可能包含密碼、密鑰或憑證',possible_payment_card:'付款卡號碼格式及校驗碼吻合',possible_hk_phone:'可能包含香港電話號碼',
+ excel_hidden_sheet:'活頁簿內有隱藏工作表',excel_hidden_cells:'工作表有隱藏行或列',office_author:'文件屬性包含作者、編輯者或描述資料',office_comments:'文件內有批註',office_hidden:'發現隱藏結構',office_external_link:'文件含外部連結，未有開啟',office_embedded:'文件含嵌入物件或相關連結',word_notes:'有註腳或尾註',word_revisions:'文件有修訂或批註標記',powerpoint_notes:'簡報有講者備註',
+ pdf_metadata_hint:'PDF 有文件屬性關鍵字',pdf_redact_hint:'PDF 有遮蓋標記，未能確認內容已移除',pdf_embedded_hint:'PDF 可能有附件',
+ png_text:'PNG 含文字中繼資料',png_exif:'PNG 含 EXIF',png_time:'PNG 含時間資料',png_transparency_hint:'透明像素可能保留顏色資料',png_animation:'PNG 可能有多個畫格',jpeg_app1:'JPEG 含 APP1 中繼資料',jpeg_extra:'JPEG 含額外中繼資料或註解',gps:'EXIF 含定位資料',exif_identity:'EXIF 可能包含裝置、作者或日期',archive_unsafe_path:'壓縮檔含有風險的路徑',sensitive_filename:'檔名可能涉及敏感資料'
+};
+const adviceHK={
+ possible_email:'確認收件人是否需要這些聯絡資料。',possible_hk_phone:'請覆核聯絡資料。',possible_hkid:'確認是否需要分享身份資料。',possible_secret:'移除複本內的憑證。如真實憑證已外洩，請立即更換。',possible_payment_card:'請在本機覆核付款資料。',
+ excel_hidden_sheet:'請檢查隱藏工作表，只在另一份複本移除機密資料。',excel_hidden_cells:'取消隱藏並檢查資料。',office_author:'請檢查複本的文件屬性。',office_comments:'在獨立複本使用文件檢查器並覆核批註。',office_hidden:'請在原應用程式檢查隱藏內容及格式。',office_external_link:'分享前請覆核外部連結。',office_embedded:'請分開檢查，切勿啟動嵌入內容或巨集。',word_notes:'請覆核文件內的註腳及尾註。',word_revisions:'請在複本覆核並處理修訂。',powerpoint_notes:'請覆核講者備註。',
+ pdf_metadata_hint:'請使用可信的 PDF 工具檢查文件屬性。',pdf_redact_hint:'請用真正的內容移除工具，並獨立檢查可搜尋文字。只疊上色塊並不足夠。',pdf_embedded_hint:'分享前請檢查附件。',
+ png_text:'請覆核文字或另存移除中繼資料的複本。',png_exif:'分享前請檢查 EXIF。',png_time:'請檢查時間資料。',png_transparency_hint:'切勿以透明度隱藏資料，請移除敏感像素。',png_animation:'請檢查全部畫格。此版本不支援處理動畫 PNG。',jpeg_app1:'請覆核位置及中繼資料。',jpeg_extra:'請檢查中繼資料或另存複本。',gps:'另存不含位置的圖片並再檢查。',exif_identity:'請覆核中繼資料。',archive_unsafe_path:'覆核前切勿解壓縮。',sensitive_filename:'請從分享用複本移除不必要的設定、版本庫或密鑰檔案。'
+};
+const limitsHK={
+ 'file: selected OOXML structures inspected; rendered content, all PII, macro behavior and data caches not verified.':'只檢查部分 OOXML 結構。未全面核實顯示內容、個人資料、巨集行為及快取。',
+ 'file: image pixels and compressed textual fields are not assessed.':'基本掃描未檢查像素或壓縮文字。',
+ 'file: only pre-scan metadata checked; image pixels, text and trailing data are not assessed.':'只檢查影像掃描區之前的中繼資料。未檢查像素、文字或尾隨資料。',
+ 'file: PDF raw-keyword preflight only; streams, visible text, hidden text and redaction integrity NOT verified.':'只搜尋 PDF 原始關鍵字。未核實串流、可見或隱藏文字及遮蓋效果。',
+ 'Windows OCR inspected recognized text only. Language, layout and recognition errors can hide content.':'Windows 只檢查辨識到的文字。語言、版面及辨識錯誤都可能造成遺漏。',
+ 'Windows OCR returned no text. Check pixels manually.':'Windows 未能辨識文字，請自行檢查像素。',
+ 'Windows OCR unavailable, image unsupported or limit reached. No OCR coverage.':'文字辨識不可用、圖片不受支援或已超出限制。未檢查圖片文字。',
+ 'Mask pixels checked. Outside selected regions is not certified.':'已核對遮蓋像素。未驗證所選範圍以外的內容。'
+};
+let hk=false;
+function applyLanguage(){
+ document.documentElement.lang=hk?'zh-HK':'en';
+ $('language').textContent=hk?'English':'繁中';
+ const dark=document.documentElement.classList.contains('dark');
+ $('theme').textContent=dark?'Light':'Dark';
+ $('theme').removeAttribute('data-en');
+ for(const el of document.querySelectorAll('button,h1,h2,span,p,footer,strong,.level,.notice,.detail,#copy-summary,[data-hk]')){
+  if(el.childElementCount)continue;
+  const en=el.dataset.en??el.textContent;
+  const zh=el.dataset.hk??(Object.hasOwn(labels,en)?labels[en]:null);
+  if(zh){el.dataset.en=en;el.textContent=hk?zh:en}
+ }
+}
+$('theme').onclick=()=>{document.documentElement.classList.toggle('dark');applyLanguage()};
+$('language').onclick=()=>{hk=!hk;applyLanguage()};
+if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');
+applyLanguage();
+window.notice=x=>{const n=$('notice');n.dataset.en=x;n.textContent=hk&&Object.hasOwn(labels,x)?labels[x]:x};
+
+window.allowBatch=()=>{$('batch').hidden=false};
+$('batch').onclick=()=>send('batch');$('cancel').onclick=()=>{send('cancel');$('cancel').disabled=true};
+window.progress=i=>{$('cancel').hidden=false;notice('Copying '+i+' / '+$('files').textContent+' · Please wait')};
+window.batchSummary=items=>{
+ const cards=[...document.querySelectorAll('.file')];let i=0;
+ for(const [status,scope,count] of items){
+   const card=cards[i++];const msg=node('div',status+' · '+count+' removed · '+scope,'limit');msg.dataset.hk=({copied_partial:'已另存 · 檢查不完整',collision:'同名檔案已存在，未有覆寫',failed:'處理失敗，請勿分享',unsupported:'不支援此格式',cancelled:'已取消'})[status]+' · '+scope;card.before(msg);
+   card.querySelector('.fileName').prepend('ORIGINAL / ');
+   if(status==='copied_partial')cards[i++].querySelector('.fileName').prepend('NEW COPY / ');
+ }
+ applyLanguage();notice('Batch finished. Check each result. Copies remain PARTIAL.');
+};
+$('preview').onclick=()=>send('preview');$('ocr').onclick=()=>send('ocr');
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+function closeEditor(){
+ $('editor').hidden=true;canvas.width=1;$('coords').reset();$('regions').textContent='';
+ canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=$('coords').onsubmit=$('undo').onclick=$('mask').onclick=null;
+}
+$('back').onclick=closeEditor;
+window.preview=([w,h,pw,ph,hex])=>{
+ $('editor').hidden=false;$('dimensions').textContent=w+' × '+h+' px';
+ canvas.width=pw;canvas.height=ph;
+ const pixels=ctx.createImageData(pw,ph);
+ for(let i=0;i<pw*ph;i++){
+  for(let j=0;j<3;j++)pixels.data[i*4+j]=parseInt(hex.slice(i*6+j*2,i*6+j*2+2),16);
+  pixels.data[i*4+3]=255;
+ }
+ let rects=[],start=null;
+ function render(extra){
+  ctx.putImageData(pixels,0,0);
+  for(const [x,y,a,b] of extra?[...rects,extra]:rects)ctx.fillRect(x*pw/w,y*ph/h,a*pw/w,b*ph/h);
+  $('regions').textContent=rects.length+' / 32   '+rects.map(r=>r.join(',')).join(' · ');
+  $('undo').disabled=$('mask').disabled=!rects.length;
+ }
+ function add([x,y,a,b]){
+  if(rects.length>=32||x<0||y<0||a<1||b<1||x+a>w||y+b>h||![x,y,a,b].every(Number.isInteger)){
+   notice('Invalid rectangle or 32-region limit reached.');render();return;
+  }
+  rects.push([x,y,a,b]);notice('');render();
+ }
+ const point=e=>{const r=canvas.getBoundingClientRect();return [Math.min(w,Math.max(0,(e.clientX-r.left)*w/r.width)),Math.min(h,Math.max(0,(e.clientY-r.top)*h/r.height))]};
+ const box=e=>{const [u,v]=point(e),x=Math.floor(Math.min(start[0],u)),y=Math.floor(Math.min(start[1],v));return [x,y,Math.ceil(Math.max(start[0],u))-x,Math.ceil(Math.max(start[1],v))-y]};
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);start=point(e)};
+ canvas.onpointermove=e=>{if(start)render(box(e))};
+ canvas.onpointerup=e=>{if(start)add(box(e));start=null};
+ canvas.onpointercancel=()=>{start=null;render()};
+ $('coords').onsubmit=e=>{e.preventDefault();add([...$('coords').querySelectorAll('input')].map(n=>n.valueAsNumber))};
+ $('undo').onclick=()=>{rects.pop();render()};
+ $('mask').onclick=()=>send('mask:'+JSON.stringify(rects));
+ render();$('editor').scrollIntoView();
+};
+window.busy=b=>{closeEditor();$('ocr').hidden=$('preview').hidden=true;$('batch').hidden=true;$('cancel').hidden=true;$('cancel').disabled=false;$('choose').disabled=b;$('demo').disabled=b;$('save').disabled=b;$('save-summary').disabled=b;$('clean').disabled=true; if(b)notice('Inspecting only the selected files…')};
+window.copySummary=(removed,masked)=>{const b=$('copy-summary');b.hidden=false;delete b.dataset.en;b.textContent=masked?'Flat RGB PNG · Mask pixels verified · Outside regions not certified.':'Selected blocks removed: '+removed.length+' ('+[...new Set(removed)].join(', ')+'). Encoded image data retained and copy read back. Review both reports; not full anonymization.';applyLanguage();const names=$('results').querySelectorAll('.fileName');if(names.length===2){names[0].textContent='ORIGINAL / '+names[0].textContent;names[1].textContent='NEW COPY / '+names[1].textContent;}};
 window.receive=(rows,canClean=false)=>{$('copy-summary').hidden=true;
- busy(false);notice(rows.length?'Inspection finished. Review high findings and coverage limits; share summary contains counts only.':'No reports returned.');
+ busy(false);$('ocr').hidden=$('preview').hidden=!canClean;notice(rows.length?'Inspection finished. Review high findings and coverage limits; share summary contains counts only.':'No reports returned.');
  $('save').disabled=!rows.length;$('save-summary').disabled=!rows.length;$('high').textContent=rows.filter(x=>x.report.findings.some(f=>f.level==='high')).length;$('clean').disabled=!canClean;$('files').textContent=rows.length;
  $('findings').textContent=rows.reduce((a,x)=>a+x.report.findings.length,0);
  $('partial').textContent=rows.filter(x=>x.status==='partial').length;
@@ -31,11 +183,12 @@ window.receive=(rows,canClean=false)=>{$('copy-summary').hidden=true;
  for(const x of rows){const r=x.report;const card=node('details',undefined,'file');card.open=rows.length<=3||r.findings.some(f=>f.level==='high');
  const summary=node('summary');summary.append(node('span',r.file+' · '+r.format,'fileName'),node('span',r.findings.some(f=>f.level==='high')?(x.status==='partial'?'HIGH + PARTIAL':'HIGH REVIEW'):x.status==='partial'?'PARTIAL':x.status==='review'?'REVIEW':'NO FINDINGS','badge '+x.status));card.append(summary);
  const body=node('div',undefined,'fileBody');
- for(const f of [...r.findings].sort((a,b)=>Number(b.level==='high')-Number(a.level==='high'))){const row=node('div',undefined,'item');row.append(node('div',f.level.toUpperCase(),'level '+f.level));const desc=node('div');desc.append(node('div',f.detail,'detail'),node('div',f.location+' · '+f.code,'location'),node('div',f.advice,'tip'));row.append(desc);body.append(row);}
+ for(const f of [...r.findings].sort((a,b)=>Number(b.level==='high')-Number(a.level==='high'))){const row=node('div',undefined,'item');row.append(node('div',f.level.toUpperCase(),'level '+f.level));const desc=node('div'),headline=node('div',f.detail,'detail');if(findingsHK[f.code])headline.dataset.hk=findingsHK[f.code];const tip=node('div',f.advice,'tip');if(adviceHK[f.code])tip.dataset.hk=adviceHK[f.code];desc.append(headline,node('div',f.location+' · '+f.code,'location'),tip);row.append(desc);body.append(row);}
  if(!r.findings.length)body.append(node('p','No configured findings. Coverage may be incomplete.'));
- if(r.limitations.length){const lim=node('div',undefined,'limit');lim.append(node('strong','Coverage limits'));const list=node('ul');for(const l of r.limitations)list.append(node('li',l));lim.append(list);body.append(lim)}
+ if(r.limitations.length){const lim=node('div',undefined,'limit');lim.append(node('strong','Coverage limits'));const list=node('ul');for(const l of r.limitations){const li=node('li',l);if(Object.hasOwn(limitsHK,l))li.dataset.hk=limitsHK[l];list.append(li)}lim.append(list);body.append(lim)}
  if(r.sha256)body.append(node('div','SHA-256: '+r.sha256,'hash'));card.append(body);$('results').append(card)
  }
+ applyLanguage();
 };
 window.addEventListener('DOMContentLoaded',()=>send('ready'));
 </script></body></html>

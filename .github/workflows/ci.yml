@@ -15,5 +15,33 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - run: cargo +stable fmt --all -- --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - run: cargo +stable build --release --locked
+      - name: Optional PDF text extraction on clean runner
+        shell: bash
+        run: |
+          mkdir -p .local
+          python -m venv .local/ci-pdf
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            PY=.local/ci-pdf/Scripts/python.exe
+          else
+            PY=.local/ci-pdf/bin/python
+          fi
+          "$PY" -m pip install --disable-pip-version-check --no-cache-dir "pypdf==7.4.2" "reportlab==4.4.9"
+          "$PY" -P -B tests/verify-pdf.py release
+      - name: Fresh Windows portable and native desktop verification
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $py = ".local/ci-pdf/Scripts/python.exe"
+          & $py -m pip install --disable-pip-version-check --no-cache-dir "Pillow==12.2.0" "playwright==1.60.0"
+          if ($LASTEXITCODE -ne 0) { throw 'Test prerequisites failed' }
+          & $py -P -B tests/verify-portable.py
+          if ($LASTEXITCODE -ne 0) { throw 'Portable verification failed' }
+          & $py -P -B tests/verify-rc.py
+          if ($LASTEXITCODE -ne 0) { throw 'Batch and mask verification failed' }
+          $env:BEFORESEND_TEST_DESKTOP = (Resolve-Path '.local/fresh-portable/beforesend-desktop.exe').Path
+          & $py -P -B tests/windows-roadmap.py rc
+          if ($LASTEXITCODE -ne 0) { throw 'Native desktop verification failed' }

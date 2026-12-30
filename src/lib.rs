@@ -1,5 +1,9 @@
 //! BeforeSend: inspect only explicitly chosen files. No network, extraction, or edits.
+pub mod batch;
 pub mod clean;
+pub mod pdf_text;
+#[cfg(windows)]
+pub mod pixels;
 mod privacy;
 pub mod summary;
 use regex::Regex;
@@ -149,33 +153,60 @@ fn portable_file_name(name: &std::ffi::OsStr) -> bool {
     }
     true
 }
-fn read_source(path: &Path) -> std::io::Result<Vec<u8>> {
-    #[cfg(windows)]
-    if !path.file_name().is_some_and(portable_file_name) {
-        return Err(std::io::Error::other(
-            "alternate stream, device or invalid filename",
-        ));
+// Check from root to leaf, before canonicalization can hide a link.
+// This reduces accidental traversal, but does not lock a changing directory tree.
+fn check_local(path: &Path) -> std::io::Result<()> {
+    use std::io::Error;
+    if path.as_os_str().is_empty() {
+        return Err(Error::other("Empty path"));
     }
-
     #[cfg(windows)]
     {
-        if matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if !matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
+        use std::path::{Component, Prefix};
+        if matches!(path.components().next(),Some(Component::Prefix(p)) if !matches!(p.kind(),Prefix::Disk(_)|Prefix::VerbatimDisk(_)))
+            || path
+                .components()
+                .any(|c| matches!(c,Component::Normal(n) if !portable_file_name(n)))
         {
-            return Err(std::io::Error::other("non-local device or UNC path"));
+            return Err(Error::other("Non-local, device or invalid path"));
         }
     }
-    let metadata = std::fs::symlink_metadata(path)?;
-    if !metadata.file_type().is_file() {
-        return Err(std::io::Error::other("not a regular non-link file"));
-    }
-    #[cfg(windows)]
+    for entry in path
+        .ancestors()
+        .filter(|p| !p.as_os_str().is_empty())
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
     {
-        use std::os::windows::fs::MetadataExt;
-
-        // Reject offline, reparse and recall-on-open/data-access: do not hydrate known cloud placeholders.
-        if metadata.file_attributes() & (0x1000 | 0x400 | 0x40000 | 0x400000) != 0 {
-            return Err(std::io::Error::other("offline or reparse file"));
+        #[cfg(windows)]
+        if entry.file_name().is_none()
+            && !entry.has_root()
+            && entry.components().count() == 1
+            && matches!(
+                entry.components().next(),
+                Some(std::path::Component::Prefix(_))
+            )
+        {
+            continue;
         }
+        let meta = std::fs::symlink_metadata(entry)?;
+        if meta.file_type().is_symlink() {
+            return Err(Error::other("Link path refused"));
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if meta.file_attributes() & (0x1000 | 0x400 | 0x40000 | 0x400000) != 0 {
+                return Err(Error::other("Offline or reparse path refused"));
+            }
+        }
+    }
+    Ok(())
+}
+fn read_source(path: &Path) -> std::io::Result<Vec<u8>> {
+    check_local(path)?;
+    if !std::fs::symlink_metadata(path)?.is_file() {
+        return Err(std::io::Error::other("Not a regular file"));
     }
     let file = File::open(path)?;
     if !file.metadata()?.is_file() {
@@ -203,8 +234,10 @@ pub fn inspect_file(path: &Path) -> Report {
     }
 }
 pub fn inspect(name: &str, data: &[u8]) -> Report {
-    let mut r = Report::new(name, data);
+    let mut r = Report::new(name, if data.len() > FILE_LIMIT { &[] } else { data });
     if data.len() > FILE_LIMIT {
+        r.sha256.clear();
+        r.bytes = data.len();
         r.limit("File exceeds 32 MiB; not inspected.");
         return r;
     }
@@ -271,6 +304,14 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
         if depth == 0 {
             r.format = "Text"
         }
+        if data.contains(&0)
+            || data.starts_with(b"MZ")
+            || data.starts_with(b"\x7fELF")
+            || data.starts_with(b"GIF89a")
+            || data.starts_with(b"GIF87a")
+        {
+            r.limit(format!("{loc}: possible binary data disguised as text."));
+        }
         match std::str::from_utf8(data) {
             Ok(s) => privacy_hints(r, s, loc),
             Err(_) => r.limit(format!("{loc}: non-UTF-8 text not inspected.")),
@@ -284,7 +325,7 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
 static SECRET: OnceLock<Regex> = OnceLock::new();
 fn privacy_hints(r: &mut Report, s: &str, loc: &str) {
     privacy::scan_text(r, s, loc);
-    let re=SECRET.get_or_init(||Regex::new(r#"(?im)(?:api[_ -]?key|access[_ -]?token|client[_ -]?secret|password|passwd|secret[_ -]?key)\s*["']?\s*[:=]\s*["']?[A-Za-z0-9!@#$%^&*_\-+/=]{6,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"#).unwrap());
+    let re=SECRET.get_or_init(||Regex::new(r#"(?im)(?:api[_ -]?key|access[_ -]?token|client[_ -]?secret|password|passwd|refresh[_ -]?token|auth[_ -]?token|secret[_ -]?key)\s*["']?\s*[:=]\s*["']?[A-Za-z0-9!@#$%^&*_\-+/=]{6,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"#).unwrap());
     if re.is_match(s) {
         r.add("possible_secret","high",loc,"A credential-like assignment or private-key marker was detected. Matched values are not quoted by this finding.","Review the source; remove secrets from the copy and rotate genuine exposed credentials.")
     }
@@ -327,8 +368,14 @@ fn exif(r: &mut Report, data: &[u8], loc: &str) {
 fn jpeg(r: &mut Report, d: &[u8], loc: &str) {
     exif(r, d, loc);
     let mut pos = 2;
+    let mut segments = 0;
     let mut scanned = false;
     while pos < d.len() {
+        segments += 1;
+        if segments > 4096 {
+            r.limit("JPEG segment limit reached.");
+            break;
+        }
         if d[pos] != 0xff {
             r.limit(format!("{loc}: malformed JPEG marker."));
             break;
@@ -394,7 +441,13 @@ fn png(r: &mut Report, d: &[u8], loc: &str) {
     let mut end = false;
     let mut ihdr = false;
     let mut idat = false;
+    let mut chunks = 0;
     while pos + 12 <= d.len() {
+        chunks += 1;
+        if chunks > 4096 {
+            r.limit("PNG chunk limit reached.");
+            break;
+        }
         let n = u32::from_be_bytes(d[pos..pos + 4].try_into().unwrap()) as usize;
         let Some(stop) = pos.checked_add(12).and_then(|x| x.checked_add(n)) else {
             break;
@@ -524,6 +577,17 @@ fn archive(
     depth: usize,
     office: Option<&str>,
 ) {
+    // Conservative early stop before allocating the ZIP directory.
+    if d.windows(4)
+        .filter(|w| *w == b"PK\x01\x02")
+        .nth(MAX_ENTRIES)
+        .is_some()
+    {
+        r.limit(format!(
+            "{loc}: archive exceeds 500 directory markers; not inspected."
+        ));
+        return;
+    }
     let Ok(mut z) = zip::ZipArchive::new(Cursor::new(d)) else {
         r.limit(format!("{loc}: cannot parse ZIP directory."));
         return;
@@ -555,7 +619,12 @@ fn archive(
         }
         let member = format!("{loc} / {name}");
         let norm = name.replace('\\', "/");
-        if f.enclosed_name().is_none()
+        if raw_name.chars().any(char::is_control)
+            || norm.contains("//")
+            || norm
+                .split('/')
+                .any(|x| !x.is_empty() && !portable_file_name(x.as_ref()))
+            || f.enclosed_name().is_none()
             || norm.starts_with('/')
             || norm.split('/').any(|x| x == "..")
             || norm.contains(':')
@@ -610,19 +679,20 @@ fn archive(
         }
         let cap = ENTRY_LIMIT.min(*budget);
         let mut buf = Vec::new();
-        if (&mut f)
-            .take((cap + 1) as u64)
-            .read_to_end(&mut buf)
-            .is_err()
-            || buf.len() > cap
-            || buf.len() as u64 != f.size()
-        {
+        if cap == 0 {
+            r.limit("Archive expansion budget exhausted.");
+            break;
+        }
+        let read = (&mut f).take((cap + 1) as u64).read_to_end(&mut buf);
+        // Charge bytes even when validation or the final CRC fails.
+        *budget = budget.saturating_sub(buf.len());
+        if read.is_err() || buf.len() > cap || buf.len() as u64 != f.size() {
             r.limit(format!(
                 "{member}: corrupt, encrypted, unsupported or oversized entry."
             ));
             continue;
         }
-        *budget -= buf.len();
+
         if office.is_some() {
             office_entry(r, &norm, &buf, &member);
         } else {
@@ -658,6 +728,8 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
     if lower.starts_with("word/comments")
         || lower.starts_with("ppt/comments/")
         || lower.starts_with("xl/comments")
+        || lower.starts_with("xl/threadedcomments/")
+        || lower.contains("/comments/")
     {
         r.add(
             "office_comments",
@@ -688,8 +760,87 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
         r.limit(format!("{loc}: invalid or over-complex XML."));
         return;
     };
+    if doc.descendants().any(|n| n.ancestors().nth(128).is_some()) {
+        r.limit(format!("{loc}: XML depth limit reached."));
+        return;
+    }
+    // Only combine text runs in the same paragraph or spreadsheet string.
+    // Walk once. Boundaries prevent synthesizing matches across cells or hard breaks.
+    let mut joined = String::new();
+    for group in doc
+        .descendants()
+        .filter(|n| matches!(n.tag_name().name(), "p" | "si" | "is"))
+    {
+        joined.push('\n');
+        for run in group.children().filter(|n| n.is_element()) {
+            match run.tag_name().name() {
+                "r" => {
+                    for part in run.children().filter(|n| n.is_element()) {
+                        match part.tag_name().name() {
+                            "t" => joined.push_str(part.text().unwrap_or_default()),
+                            "rPr" => {}
+                            _ => joined.push('\n'),
+                        }
+                    }
+                }
+                "t" => joined.push_str(run.text().unwrap_or_default()),
+                _ => joined.push('\n'),
+            }
+        }
+    }
+    privacy_hints(r, &joined, loc);
     for node in doc.descendants().filter(|x| x.is_element()) {
         let tag = node.tag_name().name();
+        let truth = |a: &str| matches!(node.attribute(a), Some("1" | "true" | "on"));
+        if (lower.starts_with("word/")
+            && matches!(tag, "vanish" | "webHidden" | "specVanish")
+            && !node
+                .attributes()
+                .any(|a| a.name() == "val" && matches!(a.value(), "0" | "false" | "off")))
+            || (lower.starts_with("ppt/")
+                && ((tag == "sld" && matches!(node.attribute("show"), Some("0" | "false")))
+                    || truth("hidden")))
+            || (lower.starts_with("xl/")
+                && (truth("hidden") && matches!(tag, "definedName" | "protection")
+                    || truth("zeroHeight")))
+        {
+            r.add(
+                "office_hidden",
+                "high",
+                loc,
+                "Hidden text, slide, object or spreadsheet structure indicated.",
+                "Review hidden content and formatting in the original application.",
+            );
+        }
+        if matches!(lower.as_str(), "word/footnotes.xml" | "word/endnotes.xml")
+            && tag == "t"
+            && node.text().is_some_and(|s| !s.trim().is_empty())
+        {
+            r.add(
+                "word_notes",
+                "review",
+                loc,
+                "Footnotes or endnotes contain text.",
+                "Review notes in the source document.",
+            );
+        }
+        if matches!(tag, "oleObject" | "OLEObject" | "object" | "altChunk")
+            || (lower.ends_with(".rels")
+                && node.attribute("Type").is_some_and(|t| {
+                    matches!(
+                        t.rsplit('/').next(),
+                        Some("oleObject" | "package" | "aFChunk" | "externalLink")
+                    )
+                }))
+        {
+            r.add(
+                "office_embedded",
+                "high",
+                loc,
+                "Object or embedded package reference exists.",
+                "Inspect separately without activating embedded content.",
+            );
+        }
         if lower == "docprops/core.xml"
             && matches!(
                 tag,
@@ -708,7 +859,17 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
         if lower.starts_with("word/")
             && matches!(
                 tag,
-                "ins" | "del" | "moveFrom" | "moveTo" | "commentRangeStart"
+                "ins"
+                    | "del"
+                    | "moveFrom"
+                    | "moveTo"
+                    | "commentRangeStart"
+                    | "delText"
+                    | "rPrChange"
+                    | "pPrChange"
+                    | "tblPrChange"
+                    | "sectPrChange"
+                    | "commentReference"
             )
         {
             r.add(
@@ -743,7 +904,14 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
                 "Unhide and inspect data before sharing.",
             );
         }
-        if lower.ends_with(".rels") && node.attribute("TargetMode") == Some("External") {
+        if lower.ends_with(".rels")
+            && (node
+                .attribute("TargetMode")
+                .is_some_and(|m| m.eq_ignore_ascii_case("external"))
+                || node.attribute("Target").is_some_and(|t| {
+                    t.contains(':') || t.starts_with("//") || t.starts_with("\\\\")
+                }))
+        {
             r.add(
                 "office_external_link",
                 "review",

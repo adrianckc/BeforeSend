@@ -28,8 +28,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Save,
         SaveSummary,
         Clean,
+        Ocr,
+        Preview,
+        PreviewDone(Result<String, String>),
+        Mask(Vec<[u32; 4]>),
         Files(Vec<PathBuf>),
-        Done(Vec<Report>, Option<PathBuf>),
+        Done(Vec<Report>, Vec<PathBuf>),
+        Batch,
+        Cancel,
+        Progress(usize),
+        BatchDone(Result<Vec<beforesend::batch::Item>, String>),
         CopyDone(Result<Box<CopyReport>, String>),
     }
     let mut startup = std::env::args_os().skip(1).collect::<Vec<_>>();
@@ -59,6 +67,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "demo" => ipc.send_event(Message::Demo),
                 "save" => ipc.send_event(Message::Save),
                 "save-summary" => ipc.send_event(Message::SaveSummary),
+                "batch" => ipc.send_event(Message::Batch),
+                "cancel" => ipc.send_event(Message::Cancel),
+                "ocr" => ipc.send_event(Message::Ocr),
+                "preview" => ipc.send_event(Message::Preview),
+                s if s.starts_with("mask:") && s.len() <= 1024 => {
+                    let Ok(rects) = serde_json::from_str::<Vec<[u32; 4]>>(&s[5..]) else {
+                        return;
+                    };
+                    if !(1..=32).contains(&rects.len()) {
+                        return;
+                    }
+                    ipc.send_event(Message::Mask(rects))
+                }
                 "clean" => ipc.send_event(Message::Clean),
                 _ => return,
             };
@@ -73,6 +94,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut reports = Vec::<Report>::new();
     let mut source = None::<PathBuf>;
     let mut copy = None::<Box<CopyReport>>;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut selection = Vec::new();
+    let mut batch = None;
+    let mut editing = false;
     let mut busy = false;
     let show = |r: &[Report], enabled: bool| {
         let data: Vec<_> = r
@@ -86,69 +115,304 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         )
     };
     let notice = |s: &str| format!("window.notice({});", serde_json::to_string(s).unwrap());
-    event_loop.run(move |event,_,flow|{
-        *flow=ControlFlow::Wait;
-        match event{
-            Event::WindowEvent{event:WindowEvent::CloseRequested,..}=>*flow=ControlFlow::Exit,
-            Event::UserEvent(Message::Ready) if !initial.is_empty()=>{let _=proxy.send_event(Message::Files(std::mem::take(&mut initial)));}
-            Event::UserEvent(Message::Choose) if !busy=>{
-                if let Some(paths)=rfd::FileDialog::new().set_parent(&window).set_title("Select files to inspect - originals stay unchanged").pick_files(){let _=proxy.send_event(Message::Files(paths));}
+    let handler = move |event: Event<'_, Message>,
+                        _: &tao::event_loop::EventLoopWindowTarget<Message>,
+                        flow: &mut ControlFlow| {
+        *flow = ControlFlow::Wait;
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => *flow = ControlFlow::Exit,
+            Event::UserEvent(Message::Ready) if !initial.is_empty() => {
+                let _ = proxy.send_event(Message::Files(std::mem::take(&mut initial)));
             }
-            Event::UserEvent(Message::Demo) if !busy=>{let _=proxy.send_event(Message::Done(beforesend::demo(),None));}
-            Event::UserEvent(Message::Files(paths)) if !busy=>{
-                if paths.is_empty(){return}
-                if paths.len()>50{let _=view.evaluate_script(&notice("Select at most 50 files per batch."));return}
-                busy=true;let _=view.evaluate_script("window.busy(true);");
-                let tx=proxy.clone();
-                std::thread::spawn(move ||{
-                    let candidate=if paths.len()==1{Some(paths[0].clone())}else{None};
-                    let r=std::panic::catch_unwind(||paths.iter().map(|p|beforesend::inspect_file(p)).collect()).unwrap_or_default();
-                    let _=tx.send_event(Message::Done(r,candidate));
+            Event::UserEvent(Message::Choose) if !busy => {
+                if let Some(paths) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Select files to inspect - originals stay unchanged")
+                    .pick_files()
+                {
+                    let _ = proxy.send_event(Message::Files(paths));
+                }
+            }
+            Event::UserEvent(Message::Demo) if !busy => {
+                let _ = proxy.send_event(Message::Done(beforesend::demo(), vec![]));
+            }
+            Event::UserEvent(Message::Files(paths)) if !busy => {
+                if paths.is_empty() {
+                    return;
+                }
+                if paths.len() > 50 {
+                    let _ = view.evaluate_script(&notice("Select at most 50 files per batch."));
+                    return;
+                }
+                busy = true;
+                let _ = view.evaluate_script("window.busy(true);");
+                let tx = proxy.clone();
+                std::thread::spawn(move || {
+                    let r = std::panic::catch_unwind(|| {
+                        paths.iter().map(|p| beforesend::inspect_file(p)).collect()
+                    })
+                    .unwrap_or_default();
+                    let _ = tx.send_event(Message::Done(r, paths));
                 });
             }
-            Event::UserEvent(Message::Done(r,p))=>{
-                busy=false;reports=r;copy=None;
-                source=p.filter(|_|reports.len()==1&&!reports[0].sha256.is_empty()&&matches!(reports[0].format,"JPEG"|"PNG"));
-                let _=view.evaluate_script(&show(&reports,source.is_some()));
-                if reports.is_empty(){let _=view.evaluate_script(&notice("Inspection returned no report. Do not assume files were checked."));}
+            Event::UserEvent(Message::Done(r, p)) => {
+                busy = false;
+                reports = r;
+                copy = None;
+                editing = false;
+                batch = None;
+                selection = p;
+                source = selection.first().cloned().filter(|_| {
+                    reports.len() == 1
+                        && !reports[0].sha256.is_empty()
+                        && matches!(reports[0].format, "JPEG" | "PNG")
+                });
+                let _ = view.evaluate_script(&show(&reports, source.is_some()));
+                if selection.len() > 1 && selection.len() == reports.len() {
+                    let _ = view.evaluate_script("window.allowBatch();");
+                }
+                if reports.is_empty() {
+                    let _ = view.evaluate_script(&notice(
+                        "Inspection returned no report. Do not assume files were checked.",
+                    ));
+                }
             }
-            Event::UserEvent(Message::Clean) if !busy && source.is_some()=>{
-                let input=source.as_ref().unwrap().clone();
-                let ext=input.extension().and_then(|s|s.to_str()).unwrap_or("png");
-                let proposed=format!("{}.cleaned.{}",input.file_stem().unwrap_or_default().to_string_lossy(),ext);
-                let format=reports[0].format;let checksum=reports[0].sha256.clone();
-                if let Some(output)=rfd::FileDialog::new().set_parent(&window).set_title("Create a new metadata-cleaned copy (original stays unchanged)").set_file_name(proposed).add_filter(format,&[ext]).save_file(){
-                    busy=true;let _=view.evaluate_script("window.busy(true);");
-                    let tx=proxy.clone();
-                    std::thread::spawn(move ||{
-                        let result=std::panic::catch_unwind(||beforesend::clean::clean_image_file(&input,&output,Some(&checksum))).map_err(|_|"Copy failed unexpectedly. Do not share the output.".to_string()).and_then(|r|r.map(Box::new).map_err(|e|e.to_string()));
-                        let _=tx.send_event(Message::CopyDone(result));
+            Event::UserEvent(Message::Batch)
+                if !busy && selection.len() > 1 && selection.len() == reports.len() =>
+            {
+                if let Some(folder) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Choose destination for new image copies")
+                    .pick_folder()
+                {
+                    busy = true;
+                    cancel.store(false, Ordering::Relaxed);
+                    let _ = view.evaluate_script("window.busy(true);window.progress(0);");
+                    let paths = selection.clone();
+                    let scans = reports.clone();
+                    let stop = cancel.clone();
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let result = std::panic::catch_unwind(|| {
+                            beforesend::batch::run(&paths, &scans, &folder, |i| {
+                                let _ = tx.send_event(Message::Progress(i + 1));
+                                !stop.load(Ordering::Relaxed)
+                            })
+                        })
+                        .map_err(|_| {
+                            "Unexpected batch failure. Do not share any output.".to_string()
+                        })
+                        .and_then(|r| r.map_err(|e| e.to_string()));
+                        let _ = tx.send_event(Message::BatchDone(result));
                     });
                 }
             }
-            Event::UserEvent(Message::CopyDone(result))=>{
-                busy=false;
+            Event::UserEvent(Message::Cancel) => cancel.store(true, Ordering::Relaxed),
+            Event::UserEvent(Message::Progress(i)) => {
+                let _ = view.evaluate_script(&format!("window.progress({i});"));
+            }
+            Event::UserEvent(Message::BatchDone(result)) => {
+                busy = false;
+                selection.clear();
                 match result {
-                    Ok(r)=>{reports=vec![r.source.clone(),r.output.clone()];let removed=r.removed.len();let blocks=serde_json::to_string(&r.removed).unwrap();copy=Some(r);source=None;let _=view.evaluate_script(&show(&reports,false));let _=view.evaluate_script(&format!("window.copySummary({blocks});"));let _=view.evaluate_script(&notice(&format!("New copy written and read back. {removed} selected metadata block(s) removed. Review both reports; output remains PARTIAL, not certified anonymous.")));}
-                    Err(e)=>{let _=view.evaluate_script(&show(&reports,source.is_some()));let _=view.evaluate_script(&notice(&format!("Copy refused or failed: {e}")));}
+                    Ok(items) => {
+                        reports = items
+                            .iter()
+                            .flat_map(|item| {
+                                std::iter::once(&item.source).chain(item.output.iter())
+                            })
+                            .cloned()
+                            .collect();
+                        let labels: Vec<_> = items
+                            .iter()
+                            .map(|i| (&i.outcome, &i.scope, i.removed.len()))
+                            .collect();
+                        let _ = view.evaluate_script(&show(&reports, false));
+                        let _ = view.evaluate_script(&format!(
+                            "window.batchSummary({});",
+                            serde_json::to_string(&labels).unwrap()
+                        ));
+                        batch = Some(items);
+                    }
+                    Err(e) => {
+                        let _ = view.evaluate_script(&show(&reports, false));
+                        let _ = view.evaluate_script(&notice(&e));
+                    }
                 }
             }
-            Event::UserEvent(Message::Save) if !busy&&!reports.is_empty()=>{
-                if let Some(path)=rfd::FileDialog::new().set_parent(&window).set_title("Save privacy report (contains filenames)").set_file_name("BeforeSend.user-report.json").add_filter("JSON report",&["json"]).save_file(){
-                    let result:Vec<_>=reports.iter().map(|r|serde_json::json!({"status":r.status(),"report":r})).collect();
-                    let data=if let Some(ref c)=copy{serde_json::to_vec_pretty(c).unwrap()}else{serde_json::to_vec_pretty(&result).unwrap()};
-                    let ok=beforesend::summary::save_new_json(&path,&data).is_ok();
+            Event::UserEvent(Message::Ocr) if !busy && source.is_some() => {
+                busy = true;
+                let _ = view.evaluate_script("window.busy(true);");
+                let input = source.clone().unwrap();
+                let tx = proxy.clone();
+                std::thread::spawn(move || {
+                    let r = std::panic::catch_unwind(|| beforesend::pixels::ocr(&input))
+                        .into_iter()
+                        .collect();
+                    let _ = tx.send_event(Message::Done(r, vec![input]));
+                });
+            }
+            Event::UserEvent(Message::Preview) if !busy && source.is_some() => {
+                busy = true;
+                let _ = view.evaluate_script("window.busy(true);");
+                let input = source.clone().unwrap();
+                let checksum = reports[0].sha256.clone();
+                let tx = proxy.clone();
+                std::thread::spawn(move || {
+                    let r = std::panic::catch_unwind(|| {
+                        beforesend::pixels::preview(&input, &checksum)
+                            .map(|v| serde_json::to_string(&v).unwrap())
+                            .map_err(|e| e.to_string())
+                    })
+                    .unwrap_or_else(|_| Err("Preview failed".into()));
+                    let _ = tx.send_event(Message::PreviewDone(r));
+                });
+            }
+            Event::UserEvent(Message::PreviewDone(result)) => {
+                busy = false;
+                editing = result.is_ok();
+                let _ = view.evaluate_script(&show(&reports, true));
+                match result {
+                    Ok(data) => {
+                        let _ = view.evaluate_script(&format!("window.preview({data});"));
+                    }
+                    Err(e) => {
+                        let _ = view.evaluate_script(&notice(&e));
+                    }
+                }
+            }
+            Event::UserEvent(Message::Mask(rects)) if editing && !busy && source.is_some() => {
+                let input = source.clone().unwrap();
+                let checksum = reports[0].sha256.clone();
+                if let Some(output) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Save new masked PNG")
+                    .set_file_name("masked.png")
+                    .add_filter("PNG", &["png"])
+                    .save_file()
+                {
+                    editing = false;
+                    busy = true;
+                    let _ = view.evaluate_script("window.busy(true);");
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let r = std::panic::catch_unwind(|| {
+                            beforesend::pixels::mask(&input, &output, Some(&checksum), &rects)
+                                .map(Box::new)
+                                .map_err(|e| e.to_string())
+                        })
+                        .unwrap_or_else(|_| Err("Mask failed".into()))
+                        .map_err(|e| format!("{e}. Do not share any incomplete output."));
+                        let _ = tx.send_event(Message::CopyDone(r));
+                    });
+                }
+            }
+            Event::UserEvent(Message::Clean) if !busy && source.is_some() => {
+                let input = source.as_ref().unwrap().clone();
+                let ext = input.extension().and_then(|s| s.to_str()).unwrap_or("png");
+                let proposed = format!(
+                    "{}.cleaned.{}",
+                    input.file_stem().unwrap_or_default().to_string_lossy(),
+                    ext
+                );
+                let format = reports[0].format;
+                let checksum = reports[0].sha256.clone();
+                if let Some(output) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Create a new metadata-cleaned copy (original stays unchanged)")
+                    .set_file_name(proposed)
+                    .add_filter(format, &[ext])
+                    .save_file()
+                {
+                    busy = true;
+                    let _ = view.evaluate_script("window.busy(true);");
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let result = std::panic::catch_unwind(|| {
+                            beforesend::clean::clean_image_file(&input, &output, Some(&checksum))
+                        })
+                        .map_err(|_| {
+                            "Copy failed unexpectedly. Do not share the output.".to_string()
+                        })
+                        .and_then(|r| r.map(Box::new).map_err(|e| e.to_string()));
+                        let _ = tx.send_event(Message::CopyDone(result));
+                    });
+                }
+            }
+            Event::UserEvent(Message::CopyDone(result)) => {
+                busy = false;
+                match result {
+                    Ok(mut r) => {
+                        // Keep opt-in OCR evidence on the verified original only.
+                        if reports[0].sha256 == r.source.sha256 {
+                            r.source = reports[0].clone();
+                        }
+                        reports = vec![r.source.clone(), r.output.clone()];
+                        let masked = r.scope == beforesend::pixels::MASK_SCOPE;
+                        let removed = r.removed.len();
+                        let blocks = serde_json::to_string(&r.removed).unwrap();
+                        copy = Some(r);
+                        source = None;
+                        let _ = view.evaluate_script(&show(&reports, false));
+                        let _ = view
+                            .evaluate_script(&format!("window.copySummary({blocks},{masked});"));
+                        if masked {
+                            let _ = view.evaluate_script(&notice(
+                                "Mask pixels checked. Review outside selected regions.",
+                            ));
+                        } else {
+                            let _=view.evaluate_script(&notice(&format!("New copy written and read back. {removed} selected metadata block(s) removed. Review both reports; output remains PARTIAL, not certified anonymous.")));
+                        }
+                    }
+                    Err(e) => {
+                        let _ = view.evaluate_script(&show(&reports, source.is_some()));
+                        let _ =
+                            view.evaluate_script(&notice(&format!("Copy refused or failed: {e}")));
+                    }
+                }
+            }
+            Event::UserEvent(Message::Save) if !busy && !reports.is_empty() => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Save privacy report (contains filenames)")
+                    .set_file_name("BeforeSend.user-report.json")
+                    .add_filter("JSON report", &["json"])
+                    .save_file()
+                {
+                    let result: Vec<_> = reports
+                        .iter()
+                        .map(|r| serde_json::json!({"status":r.status(),"report":r}))
+                        .collect();
+                    let data = if let Some(ref b) = batch {
+                        serde_json::to_vec_pretty(b).unwrap()
+                    } else if let Some(ref c) = copy {
+                        serde_json::to_vec_pretty(c).unwrap()
+                    } else {
+                        serde_json::to_vec_pretty(&result).unwrap()
+                    };
+                    let ok = beforesend::summary::save_new_json(&path, &data).is_ok();
                     let _=view.evaluate_script(&notice(if ok{"Detailed report saved. Review filenames, paths and hashes before forwarding."}else{"Could not save. Choose a new .json filename; failed writes may leave an incomplete file."}));
                 }
             }
-            Event::UserEvent(Message::SaveSummary) if !busy&&!reports.is_empty()=>{
-                if let Some(path)=rfd::FileDialog::new().set_parent(&window).set_title("Save aggregate summary (no filenames or hashes)").set_file_name("BeforeSend.summary.json").add_filter("JSON summary",&["json"]).save_file(){
-                    let data=serde_json::to_vec_pretty(&beforesend::summary::summarize(&reports)).unwrap();
-                    let ok=beforesend::summary::save_new_json(&path,&data).is_ok();
+            Event::UserEvent(Message::SaveSummary) if !busy && !reports.is_empty() => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Save aggregate summary (no filenames or hashes)")
+                    .set_file_name("BeforeSend.summary.json")
+                    .add_filter("JSON summary", &["json"])
+                    .save_file()
+                {
+                    let data = serde_json::to_vec_pretty(&beforesend::summary::summarize(&reports))
+                        .unwrap();
+                    let ok = beforesend::summary::save_new_json(&path, &data).is_ok();
                     let _=view.evaluate_script(&notice(if ok{"Aggregate summary saved. Counts may still reveal context; review before sharing."}else{"Could not save summary. Choose a new .json filename. A failed write may leave an incomplete file."}));
                 }
             }
-            _=>{}
+            _ => {}
         }
-    });
+    };
+    event_loop.run(handler);
 }
