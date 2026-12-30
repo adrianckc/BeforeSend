@@ -73,7 +73,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Portable verification failed' }
           & $py -P -B tests/verify-rc.py
           if ($LASTEXITCODE -ne 0) { throw 'Batch and mask verification failed' }
-          $env:BEFORESEND_TEST_DESKTOP = (Resolve-Path '.local/fresh-portable/beforesend-desktop.exe').Path
-          $env:BEFORESEND_CI_DEFAULT_DESKTOP = '1'
-          & $py -P -B tests/windows-roadmap.py rc
-          if ($LASTEXITCODE -ne 0) { throw 'Native desktop verification failed' }
+          # Hosted runner does not expose CDP even when WRY/Chromium child
+          # windows are active. Verify the actual desktop via Windows UIA.
+          # Full native CDP regression remains a separate local gate.
+          & ./tests/windows-fresh-uia.ps1
