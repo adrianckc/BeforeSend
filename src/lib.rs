@@ -1,5 +1,7 @@
 //! BeforeSend: inspect only explicitly chosen files. No network, extraction, or edits.
 pub mod clean;
+mod privacy;
+pub mod summary;
 use regex::Regex;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -270,7 +272,7 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
             r.format = "Text"
         }
         match std::str::from_utf8(data) {
-            Ok(s) => secret(r, s, loc),
+            Ok(s) => privacy_hints(r, s, loc),
             Err(_) => r.limit(format!("{loc}: non-UTF-8 text not inspected.")),
         }
     } else {
@@ -280,10 +282,11 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
     }
 }
 static SECRET: OnceLock<Regex> = OnceLock::new();
-fn secret(r: &mut Report, s: &str, loc: &str) {
+fn privacy_hints(r: &mut Report, s: &str, loc: &str) {
+    privacy::scan_text(r, s, loc);
     let re=SECRET.get_or_init(||Regex::new(r#"(?im)(?:api[_ -]?key|access[_ -]?token|client[_ -]?secret|password|passwd|secret[_ -]?key)\s*["']?\s*[:=]\s*["']?[A-Za-z0-9!@#$%^&*_\-+/=]{6,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"#).unwrap());
     if re.is_match(s) {
-        r.add("possible_secret","high",loc,"A credential-like assignment or private-key marker was detected. Values are never shown.","Review the source; remove secrets from the copy and rotate genuine exposed credentials.")
+        r.add("possible_secret","high",loc,"A credential-like assignment or private-key marker was detected. Matched values are not quoted by this finding.","Review the source; remove secrets from the copy and rotate genuine exposed credentials.")
     }
 }
 fn exif(r: &mut Report, data: &[u8], loc: &str) {
@@ -453,7 +456,7 @@ fn png(r: &mut Report, d: &[u8], loc: &str) {
                 if tag == b"tEXt"
                     && let Ok(s) = std::str::from_utf8(payload)
                 {
-                    secret(r, s, loc);
+                    privacy_hints(r, s, loc);
                 }
             }
             b"IEND" => {
@@ -763,7 +766,7 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
         }
     }
     // Text split among XML nodes can hide a credential; explicitly not full DLP.
-    secret(r, s, loc);
+    privacy_hints(r, s, loc);
 }
 pub fn demo() -> Vec<Report> {
     const TEXT: &[u8] = b"# Synthetic example only\napi_key = DEMO_NOT_A_REAL_KEY\n";

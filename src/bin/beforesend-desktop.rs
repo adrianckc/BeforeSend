@@ -13,7 +13,7 @@ fn main() {
 #[cfg(windows)]
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     use beforesend::{Report, clean::CopyReport};
-    use std::{fs::OpenOptions, io::Write, path::PathBuf};
+    use std::path::PathBuf;
     use tao::{
         dpi::LogicalSize,
         event::{Event, WindowEvent},
@@ -26,6 +26,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Choose,
         Demo,
         Save,
+        SaveSummary,
         Clean,
         Files(Vec<PathBuf>),
         Done(Vec<Report>, Option<PathBuf>),
@@ -57,6 +58,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "choose" => ipc.send_event(Message::Choose),
                 "demo" => ipc.send_event(Message::Demo),
                 "save" => ipc.send_event(Message::Save),
+                "save-summary" => ipc.send_event(Message::SaveSummary),
                 "clean" => ipc.send_event(Message::Clean),
                 _ => return,
             };
@@ -135,8 +137,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 if let Some(path)=rfd::FileDialog::new().set_parent(&window).set_title("Save privacy report (contains filenames)").set_file_name("BeforeSend.user-report.json").add_filter("JSON report",&["json"]).save_file(){
                     let result:Vec<_>=reports.iter().map(|r|serde_json::json!({"status":r.status(),"report":r})).collect();
                     let data=if let Some(ref c)=copy{serde_json::to_vec_pretty(c).unwrap()}else{serde_json::to_vec_pretty(&result).unwrap()};
-                    let ok=OpenOptions::new().write(true).create_new(true).open(path).and_then(|mut f|f.write_all(&data).and_then(|_|f.sync_all())).is_ok();
-                    let _=view.evaluate_script(&notice(if ok{"Report saved. Review filenames before forwarding."}else{"Could not save. Existing files are never overwritten; choose a new filename."}));
+                    let ok=beforesend::summary::save_new_json(&path,&data).is_ok();
+                    let _=view.evaluate_script(&notice(if ok{"Detailed report saved. Review filenames, paths and hashes before forwarding."}else{"Could not save. Choose a new .json filename; failed writes may leave an incomplete file."}));
+                }
+            }
+            Event::UserEvent(Message::SaveSummary) if !busy&&!reports.is_empty()=>{
+                if let Some(path)=rfd::FileDialog::new().set_parent(&window).set_title("Save aggregate summary (no filenames or hashes)").set_file_name("BeforeSend.summary.json").add_filter("JSON summary",&["json"]).save_file(){
+                    let data=serde_json::to_vec_pretty(&beforesend::summary::summarize(&reports)).unwrap();
+                    let ok=beforesend::summary::save_new_json(&path,&data).is_ok();
+                    let _=view.evaluate_script(&notice(if ok{"Aggregate summary saved. Counts may still reveal context; review before sharing."}else{"Could not save summary. Choose a new .json filename. A failed write may leave an incomplete file."}));
                 }
             }
             _=>{}

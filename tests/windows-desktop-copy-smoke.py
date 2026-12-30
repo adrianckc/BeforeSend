@@ -1,5 +1,5 @@
 """Native Windows UI integration test restricted to an isolated process and synthetic files."""
-import ctypes as C, ctypes.wintypes as W, os, subprocess, socket, time, urllib.request, json, hashlib
+import ctypes as C, ctypes.wintypes as W, os, subprocess, socket, time, urllib.request, json, hashlib, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 root=Path.cwd()
@@ -87,7 +87,30 @@ try:
             time.sleep(.2)
         data=json.loads(report.read_text(encoding='utf8'));assert data['source']['sha256']==before and data['output']['sha256']==sha(copy)
         assert not errs,errs;assert not remote,remote
-        page.screenshot(path=str(root/'docs'/'preview-clean-copy.png'),full_page=True)
+        # Additional v0.3 case: a partial ZIP with high and review findings.
+        marker='SYNTHETIC_PRIVATE_FILENAME'
+        fixture_dir=root/'.local'/f'v03-ui-fixtures-{port}'; fixture_dir.mkdir()
+        archive=fixture_dir/f'{marker}.zip'
+        with zipfile.ZipFile(archive,'x') as z:
+            z.writestr(f'{marker}/contact.txt','demo@example.invalid\npassword=DEMO_NOT_REAL_12345\n')
+        archive_before=sha(archive)
+        page.locator('#choose').click(timeout=5000);dialog(proc,'Select files to inspect',archive)
+        expect(page.locator('#files')).to_have_text('1',timeout=10000)
+        expect(page.locator('#high')).to_have_text('1')
+        expect(page.locator('#partial')).to_have_text('1')
+        assert 'HIGH + PARTIAL' in page.locator('#results').inner_text()
+        assert page.locator('#results .level').first.inner_text()=='HIGH'
+        assert page.locator('#results details').get_attribute('open') is not None
+        aggregate=root/'.local'/f'v03-share-{port}.json'
+        page.locator('#save-summary').click(timeout=5000);dialog(proc,'Save aggregate summary',aggregate)
+        expect(page.locator('#notice')).to_contain_text('Aggregate summary saved',timeout=10000)
+        raw=aggregate.read_text(encoding='utf8');summary=json.loads(raw)
+        assert summary['report_count']==1 and summary['reports_with_high_findings']==1 and summary['reports_with_coverage_limits']==1
+        assert summary['findings_by_code']=={'possible_email':1,'possible_secret':1},summary
+        assert all(value not in raw for value in [marker,archive_before,'demo@example.invalid','DEMO_NOT_REAL_12345','contact.txt'])
+        assert sha(archive)==archive_before and not errs and not remote
+        page.screenshot(path=str(root/'docs'/'preview-share-summary.png'),full_page=True)
+        print('Native aggregate export, high + partial UI, no dynamic identifiers, source unchanged passed.')
         print("Native choose + image-copy save + before/after + JSON report save passed on synthetic PNG; source unchanged.")
 finally:
     if proc.poll() is None:

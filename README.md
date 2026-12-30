@@ -4,7 +4,9 @@
 
 [Download the Windows x64 preview](https://github.com/adrianckc/BeforeSend/releases) · [中文簡介](README.zh-HK.md) · [Coverage and limitations](#what-it-checks)
 
-![Actual Windows desktop app comparing a synthetic PNG before and after metadata-copy creation](docs/preview-clean-copy.png)
+![Actual Windows desktop app showing a synthetic high-risk and partial report with aggregate summary export](docs/preview-share-summary.png)
+
+[Previous image-copy walkthrough](docs/preview-clean-copy.png)
 
 ## Get started
 
@@ -12,13 +14,14 @@
 2. Extract the whole folder. Open `beforesend-desktop.exe` as a normal Windows user. This is an **unsigned early preview**; inspect the source and verify the download. Do not disable security software. Requires the Microsoft Edge WebView2 Runtime and the supported Microsoft Visual C++ x64 Redistributable. Neither is bundled.
 3. Click **Try sample** for three intentionally synthetic examples. Then choose or drop local copies of your own files. Review both findings and limitations.
 4. Select one eligible JPEG or PNG and click **Create image copy**. Choose a new filename; the original remains unchanged. Review both reports and all limits.
-5. Save an optional JSON report to a new path. It includes filenames, member paths and hashes; review those before sharing. It does not print detected credential values.
+5. Save a detailed JSON report locally, or select **Save share summary** for aggregate-only findings. Detailed reports include filenames, member paths and hashes; finding messages omit matched values. The aggregate summary excludes these identifiers but counts may disclose context. Both require new output filenames.
 
 The CLI is available separately in the same Windows ZIP:
 
 ```powershell
 .\beforesend.exe --demo
 .\beforesend.exe scan C:\Example\photo.jpg C:\Example\document.xlsx
+.\beforesend.exe scan-summary C:\Example\photo.jpg C:\Example\document.xlsx
 .\beforesend.exe clean-image C:\Example\photo.jpg C:\Example\photo.cleaned.jpg
 ```
 
@@ -35,9 +38,17 @@ Exit 0: no configured findings and no reported coverage limitations. Exit 2: rev
 | PPTX | Speaker-note text, comments, core properties, embeds, external links | No slide rendering or complete content analysis |
 | PDF | Raw metadata, Redact, attachment and encryption keyword **hints** | **No PDF stream decoding, text extraction or redaction integrity verification. Always partial.** Keywords can yield false positives and misses. |
 | ZIP | Suspicious filenames, traversal/ambiguous paths and supported member checks inside strict budgets | Not an extractor; unknown/encrypted/oversize/deeper members are skipped and reported |
-| UTF-8 text | Credential-like assignments and private-key markers | Regex heuristics only; many secrets and other PII can be missed |
+| UTF-8 text | Credential-like assignments, private-key markers, email-address hints, Luhn-valid payment-card-like numbers | Heuristics only; false positives and misses expected. |
 
-The v0.2 preview adds a **narrow, lossless image metadata-copy mode**. It does not change, delete or replace the original, and does not guarantee safe sharing.
+The v0.2 preview added a **narrow, lossless image metadata-copy mode**. It does not change, delete or replace the original, and does not guarantee safe sharing.
+
+## Share summary and privacy hints (v0.3)
+
+- The local detailed report is evidence for your own review, not suitable for forwarding unchanged. The **share summary** exports aggregate report/finding counts, high-risk counts, coverage-limit counts and producer-defined finding codes only. It does not serialize filenames, member paths, SHA-256, raw byte sizes, source snippets or dynamic limitation strings. Counts may still reveal context; review before sending. A before/after comparison counts as two reports, not two original files.
+- High-risk findings and coverage limits are independent. A partially inspected report with high-risk findings displays **HIGH + PARTIAL**; high-risk reports start expanded. The original status and detailed JSON semantics remain unchanged.
+- UTF-8 supported text, selected OOXML XML and supported uncompressed PNG text payloads are inspected for email-address-like patterns and 13–19 digit numbers (optionally spaces/hyphens) passing a Luhn checksum. Findings not quoting the matched values are heuristics, not proof of personal data or a payment card. Unrelated numbers may match; obfuscated, internationalized, split XML, binary, encrypted, compressed, image and PDF contents may be missed. Detailed report paths/filenames can themselves contain sensitive values.
+- Summary and detailed file saving refuse existing outputs, non-JSON output names and known reserved device/alternate streams. No automatic sending or copying to clipboard. If a write fails, an incomplete new file may remain.
+- CLI `scan-summary` preserves the original scan exit codes; only its JSON output changes. It does not clean source files.
 
 ## Image copies (v0.2)
 
@@ -53,7 +64,7 @@ It never follows external document relationships or executes embedded content. F
 
 - 50 explicitly selected files per batch; 32 MiB per file, 500 members per ZIP, 2 MiB per member, 12 MiB aggregate expanded bytes per top-level file, bounded archive depth. Reports cap at 200 findings and 50 limitation messages per file.
 - Files are processed locally; no network client, telemetry, model API or remote content in the UI. Native WebView2 runtime/OS can independently make maintenance requests. Use local copies: UNC and known offline/reparse attributes are rejected, but mapped drives, provider-specific hydration and filesystem races are not fully classified.
-- The app only intentionally writes an explicitly selected new image copy or a manually saved report. Windows and WebView2 may maintain ordinary runtime state. Reports include filenames and hashes, which may themselves be identifying.
+- The app only intentionally writes an explicitly selected new image copy or a manually saved report. Windows and WebView2 may maintain ordinary runtime state. Detailed reports include filenames and hashes, which may themselves be identifying; summary counts may also disclose context.
 - Reports distinguish `review`, `partial`, and `no_findings`. A partial report can still contain high-risk findings.
 - No claim of complete DLP, malware detection, anonymization or airtight sandboxing. Treat hostile files with a separate isolated environment; parser errors and limits are reported, not certified clean.
 

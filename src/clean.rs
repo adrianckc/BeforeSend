@@ -280,7 +280,7 @@ fn strip_jpeg(d: &[u8]) -> io::Result<(Vec<u8>, Vec<String>)> {
     Err(reject("Incomplete JPEG structure."))
 }
 
-fn output_path(path: &Path) -> io::Result<std::path::PathBuf> {
+pub(crate) fn output_path(path: &Path) -> io::Result<std::path::PathBuf> {
     // Resolve the parent first; never follow an existing destination file.
     #[cfg(windows)]
     if matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if !matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
