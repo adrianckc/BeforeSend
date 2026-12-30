@@ -31,6 +31,35 @@ jobs:
           fi
           "$PY" -m pip install --disable-pip-version-check --no-cache-dir "pypdf==7.4.2" "reportlab==4.4.9" "Pillow==12.2.0"
           "$PY" -P -B tests/verify-pdf.py release
+      - name: Check WebView2 prerequisite on disposable Windows runner
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paths = @(
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+            'HKCU:\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          )
+          function RuntimeVersion {
+            foreach ($path in $paths) {
+              $v = Get-ItemPropertyValue -LiteralPath $path -Name pv -ErrorAction SilentlyContinue
+              if ($v -and $v -ne '0.0.0.0') { $v }
+            }
+          }
+          if (-not (RuntimeVersion)) {
+            $installer = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+            $signature = Get-AuthenticodeSignature -FilePath $installer
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+              throw 'WebView2 runtime bootstrapper signature failed'
+            }
+            $p = Start-Process -FilePath $installer -ArgumentList '/silent','/install' -Wait -PassThru -WindowStyle Hidden
+            if ($p.ExitCode -ne 0) { throw "WebView2 setup failed: $($p.ExitCode)" }
+          }
+          $version = RuntimeVersion
+          if (-not $version) { throw 'WebView2 runtime not installed' }
+          Write-Output "WebView2 runtime: $version"
       - name: Fresh Windows portable and native desktop verification
         if: runner.os == 'Windows'
         timeout-minutes: 5
@@ -45,5 +74,6 @@ jobs:
           & $py -P -B tests/verify-rc.py
           if ($LASTEXITCODE -ne 0) { throw 'Batch and mask verification failed' }
           $env:BEFORESEND_TEST_DESKTOP = (Resolve-Path '.local/fresh-portable/beforesend-desktop.exe').Path
+          $env:BEFORESEND_CI_DEFAULT_DESKTOP = '1'
           & $py -P -B tests/windows-roadmap.py rc
           if ($LASTEXITCODE -ne 0) { throw 'Native desktop verification failed' }

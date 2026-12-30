@@ -60,9 +60,19 @@ env["WEBVIEW2_USER_DATA_FOLDER"]=str(root/".local"/f"v02-ui-profile-{port}")
 import sys
 stage=sys.argv[1] if len(sys.argv)>1 else 'rc'
 assert stage in ('rc','v07','debug')
-name=f'BeforeSendSmoke{port}'
-u.CreateDesktopW.restype=W.HANDLE
-desktop=u.CreateDesktopW(name,None,None,0,0x1ff,None)
+# A disposable, explicitly selected hosted Windows runner can use its
+# current desktop (some Server images cannot initialize WebView2 on an
+# alternate desktop). The user's normal machine always uses a new desktop.
+hosted=os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('BEFORESEND_CI_DEFAULT_DESKTOP')=='1'
+name=None if hosted else f'BeforeSendSmoke{port}'
+if hosted:
+    k=C.WinDLL('kernel32',use_last_error=True)
+    k.GetCurrentThreadId.restype=W.DWORD
+    u.GetThreadDesktop.argtypes=[W.DWORD];u.GetThreadDesktop.restype=W.HANDLE
+    desktop=u.GetThreadDesktop(k.GetCurrentThreadId())
+else:
+    u.CreateDesktopW.restype=W.HANDLE
+    desktop=u.CreateDesktopW(name,None,None,0,0x1ff,None)
 if not desktop: raise C.WinError(C.get_last_error())
 exe=Path(os.environ['BEFORESEND_TEST_DESKTOP']).resolve() if 'BEFORESEND_TEST_DESKTOP' in os.environ else root/'target'/('release' if stage=='rc' else 'debug')/'beforesend-desktop.exe'
 from PIL import Image
@@ -105,7 +115,16 @@ try:
         if proc.poll() is not None:raise RuntimeError(f"desktop exited {proc.returncode}")
         try:urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version",timeout=.3);break
         except OSError:time.sleep(.25)
-    else:raise RuntimeError("No WebView2 test endpoint")
+    else:
+        windows=[]
+        @CB
+        def diagnose(h,l):
+            pid=W.DWORD();u.GetWindowThreadProcessId(h,C.byref(pid))
+            if pid.value==proc.pid:
+                windows.append((cls(h),title(h), [(cls(ch), title(ch)) for ch in children(h) if cls(ch)=="Static"]))
+            return True
+        u.EnumDesktopWindows(W.HANDLE(desktop),diagnose,0)
+        raise RuntimeError("No WebView2 test endpoint; scoped app windows: "+repr(windows))
     with sync_playwright() as pw:
         browser=pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
         page=next(p for c in browser.contexts for p in c.pages if p.locator('#demo').count())
