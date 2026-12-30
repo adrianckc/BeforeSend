@@ -105,7 +105,6 @@ try {
     $editElement=$ae::FromHandle($edit)
     $valuePattern=$null
     if ($editElement.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern,[ref]$valuePattern)) {
-        $editElement.SetFocus()
         $valuePattern.SetValue($out)
         if ($valuePattern.Current.Value -ne $out) { throw 'UIA file name write not confirmed' }
     } elseif (-not [FreshNative]::SetName($edit,$out)) { throw 'Native file name write not confirmed' }
@@ -114,7 +113,8 @@ try {
         if ($matches.Count -eq 1) {$matches[0]}
     } 'unambiguous native Save button'
     $saveElement=$ae::FromHandle($confirm)
-    $saveElement.SetFocus()
+    # Runner window is not foreground; UIA Invoke does not require focus.
+    if (-not $saveElement.Current.IsEnabled) { throw "Scoped native Save not enabled" }
     Invoke-Element $saveElement
     try {
         Wait-For { if (Test-Path -LiteralPath $out -PathType Leaf) { $true } } 'actual exported synthetic summary' | Out-Null
