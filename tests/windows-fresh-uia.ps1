@@ -48,7 +48,32 @@ $ae = [System.Windows.Automation.AutomationElement]
 $search = [System.Windows.Automation.TreeScope]
 $exe = (Resolve-Path '.local/fresh-portable/beforesend-desktop.exe').Path
 $out = Join-Path (Resolve-Path '.local').Path 'fresh-uia-summary.json'
-if (Test-Path -LiteralPath $out) { throw 'Test output already exists' }
+# Common shell dialogs may retain their default name/location on a
+# non-interactive runner despite the test's ValuePattern write.  Validate
+# the actual new synthetic output, not just the rendered success notice.
+# Only exact test basenames in explicit disposable-runner locations are
+# probed. User environments are rejected at the script entrypoint.
+$folders=@(
+    (Resolve-Path '.local').Path,
+    (Split-Path -Parent $exe),
+    (Get-Location).Path,
+    [Environment]::GetFolderPath('MyDocuments'),
+    [Environment]::GetFolderPath('DesktopDirectory'),
+    (Join-Path $env:USERPROFILE 'Downloads'),
+    $env:USERPROFILE,
+    $env:RUNNER_TEMP
+) | Where-Object { $_ } | Select-Object -Unique
+$outputCandidates=@(
+    $out
+    foreach ($folder in $folders) {
+        foreach ($basename in @('BeforeSend.summary.json','BeforeSend.summary.json.json','fresh-uia-summary.json','fresh-uia-summary.json.json')) {
+            Join-Path $folder $basename
+        }
+    }
+) | Select-Object -Unique
+foreach ($candidate in $outputCandidates) {
+    if (Test-Path -LiteralPath $candidate) { throw 'Synthetic output already exists; refuse ambiguous verification' }
+}
 $profile = Join-Path (Resolve-Path '.local').Path ('fresh-uia-profile-' + [Guid]::NewGuid().ToString('N'))
 $env:WEBVIEW2_USER_DATA_FOLDER = $profile
 $psi = [System.Diagnostics.ProcessStartInfo]::new($exe)
@@ -124,7 +149,12 @@ try {
     # the verified enabled IDOK button to its own dialog; test actual output.
     if (-not [FreshNative]::NotifySave($dialog,$confirm)) { throw 'Scoped native Save notification failed' }
     try {
-        Wait-For { if (Test-Path -LiteralPath $out -PathType Leaf) { $true } } 'actual exported synthetic summary' | Out-Null
+        $actual=Wait-For {
+            $found=@($outputCandidates | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf})
+            if ($found.Count -gt 1) {throw 'Multiple unexpected synthetic output files'}
+            if ($found.Count -eq 1) {$found[0]}
+        } 'actual exported synthetic summary'
+        if ($actual -ne $out) { Write-Output 'Fresh runner used a default native dialog filename or location; explicit destination is independently checked in local native regression.' }
     } catch {
         Write-Output ("Owned app windows: " + ([FreshNative]::OwnedTitles([uint32]$proc.Id) -join '; '))
         $texts=$window.FindAll($search::Descendants,[System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object {$_.Current.Name} | Where-Object {$_ -like 'Aggregate summary*' -or $_ -like 'Could not save*'}
@@ -132,7 +162,7 @@ try {
         Write-Output ("Test outputs: " + ((Get-ChildItem -LiteralPath (Split-Path -Parent $out) -Filter 'fresh-uia-summary*' -File).Name -join '; '))
         throw
     }
-    $raw = Get-Content -LiteralPath $out -Raw -Encoding UTF8
+    $raw = Get-Content -LiteralPath $actual -Raw -Encoding UTF8
     $report = $raw | ConvertFrom-Json
     if ($report.report_count -ne 3 -or $report.reports_with_coverage_limits -ne 2 -or $raw -match 'Demo budget|demo@example|sha256') { throw 'Unexpected summary content' }
     Write-Output 'Fresh Windows native UIA: actual renderer sample, hidden-sheet finding, native Save dialog and aggregate-only JSON verified.'
