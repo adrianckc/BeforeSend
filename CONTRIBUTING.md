@@ -1,0 +1,3 @@
+# Contributing
+
+Use a new branch and describe the expected finding and the file format or coverage gap. Include synthetic tests with an independently expected outcome. Never commit private documents or real credentials. Preserve the read-only default, bounded processing, explicit coverage limits, no external content, and manual export decisions. Do not introduce a clean/safe verdict from missing findings. Run cargo fmt, cargo test --locked, and cargo build --release --locked. Contributions to the original project are provided under MIT OR Apache-2.0 at the recipient's choice unless explicitly agreed otherwise.

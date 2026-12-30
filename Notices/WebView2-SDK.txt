@@ -1,0 +1,6 @@
+Microsoft.Web.WebView2 1.0.3800.47
+Official NuGet SDK loader matches cargo bundled x64 static loader SHA-256:
+89c6b872783b8f6c3cedbff618adb42082d455c615453ae10cfc753f1e8f25d8
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47
+Runtime not bundled.
+The MIT binding license is separately included in ThirdParty.txt; upstream package VCS commits edc2caf886175ccaebe86078c9cfe1ae2a187328 and dffa41a8a46d3f5565eefbff2de57d38d399f158.
