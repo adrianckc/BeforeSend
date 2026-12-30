@@ -1,6 +1,6 @@
 # BeforeSend • Windows quickstart
 
-1. Check the local ZIP with `Get-FileHash .\BeforeSend-1.0.0-rc.2-windows-x64.zip -Algorithm SHA256`. Compare the separate checksum, then extract to a trusted local folder. Unsigned candidate. Keep security controls enabled. Requires installed WebView2 and the VC++ x64 runtime.
+1. Download the ZIP from [Releases](https://github.com/adrianckc/BeforeSend/releases/tag/v1.0.0) and check it with `Get-FileHash .\BeforeSend-1.0.0-windows-x64.zip -Algorithm SHA256`. Compare the separate checksum, then extract to a trusted local folder. Unsigned program. Keep security controls enabled. Requires installed WebView2 and the VC++ x64 runtime.
 2. Open `beforesend-desktop.exe`. Try **Try sample**, **繁中** or **Dark**. Drop up to 50 local files. Read high findings first. Partial means there are gaps, even when no finding appears.
 3. Select a JPEG or PNG for **Create image copy** (metadata only), **Windows OCR** (local text hints), or **Mask regions**. Drag a rectangle or enter X, Y, width and height in original pixels. Add margins, undo if needed, then save to a fresh PNG. Reopen at full size and review every area. Never share an incomplete output.
 4. For multiple selected files use **Batch copies**. Pick an existing local folder. Each eligible image becomes name.cleaned.ext. A duplicate name is refused. Cancel stops before the next image. Keep or discard previous outputs yourself.

@@ -1,14 +1,14 @@
-# BeforeSend 1.0.0-rc.2
+# BeforeSend 1.0.0
 
-Local, unsigned Windows x64 candidate for testing. No publication or stable acceptance. Inspect selected files for privacy risks before sharing. The Rust app works offline, with no account or model API. It leaves source bytes in place.
+**Check before sharing.** Inspect selected files for privacy risks before emailing, publishing, or uploading to AI. Batch-clean eligible images and verify separate copies. The Rust app works offline, with no account or model API. It leaves source bytes in place.
 
-[Windows quickstart and optional Send To shortcut](docs/QUICKSTART.md) · [香港繁中](README.zh-HK.md) · [Validation and open gates](docs/ROADMAP_VALIDATION.md)
+[Download Windows x64](https://github.com/adrianckc/BeforeSend/releases/tag/v1.0.0) · [Windows quickstart and optional Send To shortcut](docs/QUICKSTART.md) · [香港繁中](README.zh-HK.md) · [Validation and open gates](docs/ROADMAP_VALIDATION.md)
 
 ![Windows WebView2 demo with synthetic files](docs/rc-demo.png)
 
-## Start locally
+## Get started
 
-Verify the local ZIP against the separate SHA-256 file and extract the folder. Open beforesend-desktop.exe, then try the built-in example. Requires WebView2 and the VC++ x64 runtime. Do not disable security software. **Partial** always means incomplete coverage. High risk and partial can occur together.
+Download the unsigned Windows x64 ZIP from Releases, verify against the separate SHA-256 file and extract the folder. Open beforesend-desktop.exe, then try the built-in example. Requires WebView2 and the VC++ x64 runtime. Do not disable security software. **Partial** always means incomplete coverage. High risk and partial can occur together.
 
 The CLI is available separately in the same Windows ZIP:
 
@@ -25,7 +25,7 @@ The CLI is available separately in the same Windows ZIP:
 
 Exit 0: no configured findings and no reported coverage limitations. Exit 2: review needed or partial coverage. Exit 1: command misuse or copy refusal/failure. For clean-image, exit 0 indicates selected metadata removed, re-inspection and read-back succeeded; it does not assert complete privacy. A zero finding count never certifies safety.
 
-### Candidate commands
+### Commands
 
 - **clean-batch** takes an explicit existing local folder followed by 1–50 selected files. All scan snapshots precede copying. Progress goes to stderr. Enter q and press Return to cancel between copies. The desktop shows **Batch copies** after selecting multiple files. Results follow selection order. Each supported image targets stem.cleaned.ext with no automatic renaming. Review copied_partial, collision, unsupported, failed and cancelled individually. Only verified copies have output reports. Copy commands return 0 on successful writes and 1 on any refusal, failure or cancellation. Never share failed or incomplete outputs.
 - **ocr** uses Windows OCR on one eligible image and returns partial even for recognized text. Only hints enter the report. No language packs are installed. **mask** accepts 1–32 rectangles in original pixels, X,Y,width,height from the top left. On the desktop, drag on the scaled preview or enter precise coordinates. The new opaque PNG is flattened onto white with black masks, stripped of metadata and decoded again for pixel checks. Color profiles are discarded. Inspect at full size including margins. Other areas are never certified. Both commands require Windows, a supported single-frame image, at most 8 million pixels and at most 8192 per side. OCR also has OS limits.
@@ -82,7 +82,7 @@ cargo test --locked --offline
 cargo build --release --locked --offline
 ```
 
-Offline builds require the locked cache. The CLI targets Windows/Linux (Linux RC validation pending). The desktop is Windows-only. You can also start the desktop with beforesend-desktop.exe --open FILE for an explicit local path. See [candidate verification](docs/ROADMAP_VALIDATION.md) and [historical checks](docs/VERIFICATION.md). This release is a candidate preview, not production assurance.
+Offline builds require the locked cache. The CLI is tested on Windows and Linux. Windows-only OCR, masking and desktop UI require Windows. The desktop is Windows-only. You can also start the desktop with beforesend-desktop.exe --open FILE for an explicit local path. See [validation evidence](docs/ROADMAP_VALIDATION.md) and [historical checks](docs/VERIFICATION.md). Cross-platform CI and fresh Windows hosted-runner portable/native sample export gates passed on the release candidate; final release CI records are linked in Releases. A stable version is not a production security certification.
 
 ## License
 

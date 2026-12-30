@@ -1,6 +1,6 @@
-# BeforeSend 1.0.0-rc.2 • local Windows x64 candidate
+# BeforeSend 1.0.0 • Windows x64 release
 
-For local evaluation only. Unsigned. Windows x64 needs an installed Microsoft Edge WebView2 Runtime and supported Visual C++ x64 runtime. Extract the package into a trusted local folder. Read [QUICKSTART.md](QUICKSTART.md) before use.
+Unsigned Windows binaries. See the documented security and coverage limits. Windows x64 needs an installed Microsoft Edge WebView2 Runtime and supported Visual C++ x64 runtime. Extract the package into a trusted local folder. Read [QUICKSTART.md](QUICKSTART.md) before use.
 
 ## Changes since 0.3.0
 
@@ -13,7 +13,7 @@ Default scans remain read-only. Never treat zero findings as an assurance. PDF a
 
 ## Acceptance
 
-The [checkpoint](ROADMAP_VALIDATION.md) describes local evidence. Pending upstream baseline comparison, approved Windows and Linux CI, Linux native verification, and clean Windows machine acceptance with and without optional runtimes. Do not publish this candidate as stable.
+The [validation record](ROADMAP_VALIDATION.md) records local Windows acceptance, repository baseline comparison, 64 Rust regression tests, Windows and Linux hosted-runner build/lint/test and PDF fixtures, and fresh Windows portable extraction, actual rendered sample, native save and independent aggregate JSON verification ([candidate CI](https://github.com/adrianckc/BeforeSend/actions/runs/52809053664)). The full Windows native regression is validated locally, including explicit output paths; the fresh hosted runner retained its default dialog location, so the actual newly produced summary was verified there. No clean consumer-device installer, missing-WebView2 setup, all-language OCR, Explorer drag/drop/Send To, high DPI or screen-reader guarantee. This is a bounded stable release, not safety certification. Final version acceptance is recorded in the public CI and release attachments.
 
 Original Rust, embedded helper and UI under MIT OR Apache-2.0. See both root licenses, Notices/Windows-inventory.tsv, Notices/ThirdParty.txt, Rust and WebView2 notices. Python and pypdf are external optional prerequisites, with separate terms. The Python test tools are not runtime requirements.
 
