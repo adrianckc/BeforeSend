@@ -29,6 +29,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         SaveSummary,
         Clean,
         Ocr,
+        Advisory,
+        AdvisoryDone(Result<Vec<beforesend::advisory::Hint>, String>),
         Preview,
         PreviewDone(Result<String, String>),
         Mask(Vec<[u32; 4]>),
@@ -70,6 +72,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "batch" => ipc.send_event(Message::Batch),
                 "cancel" => ipc.send_event(Message::Cancel),
                 "ocr" => ipc.send_event(Message::Ocr),
+                "advisory" => ipc.send_event(Message::Advisory),
                 "preview" => ipc.send_event(Message::Preview),
                 s if s.starts_with("mask:") && s.len() <= 1024 => {
                     let Ok(rects) = serde_json::from_str::<Vec<[u32; 4]>>(&s[5..]) else {
@@ -174,11 +177,57 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 if selection.len() > 1 && selection.len() == reports.len() {
                     let _ = view.evaluate_script("window.allowBatch();");
                 }
+                if !selection.is_empty() && selection.len() == reports.len() {
+                    let _ = view.evaluate_script("window.allowAdvisory();");
+                }
                 if reports.is_empty() {
                     let _ = view.evaluate_script(&notice(
                         "Inspection returned no report. Do not assume files were checked.",
                     ));
                 }
+            }
+            Event::UserEvent(Message::Advisory)
+                if !busy
+                    && !selection.is_empty()
+                    && selection.len() == reports.len()
+                    && copy.is_none()
+                    && batch.is_none() =>
+            {
+                if let Some(python) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Select your trusted local Python with Magika 1.0.3")
+                    .add_filter("Python executable", &["exe"])
+                    .pick_file()
+                {
+                    busy = true;
+                    let _ = view.evaluate_script("window.advisoryBusy();");
+                    let paths = selection.clone();
+                    let scans = reports.clone();
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let result = std::panic::catch_unwind(|| {
+                            beforesend::advisory::scan(&python, &paths, &scans)
+                        })
+                        .unwrap_or(Err(
+                            "Type advisory unavailable. Existing privacy report is unchanged.",
+                        ))
+                        .map_err(str::to_string);
+                        let _ = tx.send_event(Message::AdvisoryDone(result));
+                    });
+                }
+            }
+            Event::UserEvent(Message::AdvisoryDone(result)) => {
+                busy = false;
+                let _ = view.evaluate_script(&show(&reports, source.is_some()));
+                let _ = view.evaluate_script("window.allowAdvisory();");
+                if selection.len() > 1 {
+                    let _ = view.evaluate_script("window.allowBatch();");
+                }
+                let response = match result {
+                    Ok(hints) => serde_json::json!({"hints": hints}),
+                    Err(message) => serde_json::json!({"error": message}),
+                };
+                let _ = view.evaluate_script(&format!("window.advisoryResult({response});"));
             }
             Event::UserEvent(Message::Batch)
                 if !busy && selection.len() > 1 && selection.len() == reports.len() =>

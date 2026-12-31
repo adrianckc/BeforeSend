@@ -1,0 +1,24 @@
+test_above_one (__main__.Advisory.test_above_one) ... ok
+test_baseline_parity_on_real_run (__main__.Advisory.test_baseline_parity_on_real_run) ... ok
+test_batch_cap (__main__.Advisory.test_batch_cap) ... ok
+test_duplicate_input (__main__.Advisory.test_duplicate_input) ... ok
+test_empty (__main__.Advisory.test_empty) ... ok
+test_exact_ext (__main__.Advisory.test_exact_ext) ... ok
+test_exact_holdout_gate (__main__.Advisory.test_exact_holdout_gate) ... ok
+test_expected_hint (__main__.Advisory.test_expected_hint) ... ok
+test_fallback_and_status_parity (__main__.Advisory.test_fallback_and_status_parity) ... ok
+test_generic (__main__.Advisory.test_generic) ... ok
+test_invalid_extension (__main__.Advisory.test_invalid_extension) ... ok
+test_low_confidence (__main__.Advisory.test_low_confidence) ... ok
+test_missing_file (__main__.Advisory.test_missing_file) ... ok
+test_nan (__main__.Advisory.test_nan) ... ok
+test_no_extension_list (__main__.Advisory.test_no_extension_list) ... ok
+test_pdf_gate_not_met (__main__.Advisory.test_pdf_gate_not_met) ... ok
+test_size_cap (__main__.Advisory.test_size_cap) ... ok
+test_unknown (__main__.Advisory.test_unknown) ... ok
+test_wrong_hash (__main__.Advisory.test_wrong_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.295s
+
+OK

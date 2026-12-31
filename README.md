@@ -1,4 +1,6 @@
-# BeforeSend 1.0.0
+# BeforeSend
+
+> Local 1.1.0-rc.1 candidate: see [optional file-type advisory and verification](docs/ADVISORY_CANDIDATE.md). The release link below remains public Stable 1.0.0. The candidate is not published or signed.
 
 **Check before sharing.** Inspect selected files for privacy risks before emailing, publishing, or uploading to AI. Batch-clean eligible images and verify separate copies. The Rust app works offline, with no account or model API. It leaves source bytes in place.
 

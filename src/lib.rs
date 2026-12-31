@@ -1,4 +1,5 @@
 //! BeforeSend: inspect only explicitly chosen files. No network, extraction, or edits.
+pub mod advisory;
 pub mod batch;
 pub mod clean;
 pub mod pdf_text;

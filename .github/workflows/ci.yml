@@ -14,11 +14,33 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - run: cargo +stable fmt --all -- --check
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - run: cargo +stable build --release --locked
+      - name: Local Magika advisory holdout on clean runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .local
+          python -m venv --copies .local/ci-advisory
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            PY=.local/ci-advisory/Scripts/python.exe
+          else
+            PY=.local/ci-advisory/bin/python
+          fi
+          "$PY" -m pip install --disable-pip-version-check --no-cache-dir -r requirements-advisory.txt
+          "$PY" -m pip check
+          # The Rust helper rejects symlink/reparse paths. Use the actual copied executable,
+          # not PATH lookup or a symlink; fixture data is entirely synthetic.
+          ABS_PY="$("$PY" -c 'import sys; from pathlib import Path; print(Path(sys.executable).absolute())')"
+          BEFORESEND_ADVISORY_PYTHON="$ABS_PY" cargo +stable test --locked actual_native_advisory_holdout -- --ignored --nocapture
       - name: Optional PDF text extraction on clean runner
         shell: bash
         run: |
@@ -60,6 +82,19 @@ jobs:
           $version = RuntimeVersion
           if (-not $version) { throw 'WebView2 runtime not installed' }
           Write-Output "WebView2 runtime: $version"
+      - name: Verify Windows PE product/version resources
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (python -c "import tomllib; print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])").Trim()
+          foreach ($name in @('beforesend.exe','beforesend-desktop.exe')) {
+            $item = Get-Item -LiteralPath (Join-Path 'target/release' $name)
+            if ($item.VersionInfo.ProductName -ne 'BeforeSend' -or $item.VersionInfo.ProductVersion -ne $version) {
+              throw "PE metadata mismatch: $name"
+            }
+            Write-Output "$name -- BeforeSend $version"
+          }
       - name: Fresh Windows portable and native desktop verification
         if: runner.os == 'Windows'
         timeout-minutes: 5

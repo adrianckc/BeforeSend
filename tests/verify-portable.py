@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 import zipfile
+import tomllib
 
 root = Path.cwd()
 target = root / "target" / "release"
@@ -22,7 +23,7 @@ with zipfile.ZipFile(archive) as z:
 for name in exes:
     assert (out / name).read_bytes() == (target / name).read_bytes()
 help_result = subprocess.run([out / exes[0], "--help"], cwd=out, capture_output=True, timeout=20)
-assert help_result.returncode == 0 and b"BeforeSend 1.0.0" in help_result.stdout
+assert help_result.returncode == 0 and ("BeforeSend " + tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]).encode() in help_result.stdout
 demo = subprocess.run([out / exes[0], "--demo"], cwd=out, capture_output=True, timeout=20)
 assert demo.returncode == 2 and len(json.loads(demo.stdout)) == 3
 print("Fresh portable extracted binaries, independent SHA-256 and CLI demo passed")

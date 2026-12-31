@@ -1,5 +1,7 @@
 # BeforeSend 檔案分享前私隱檢查
 
+> 本機 1.1.0-rc.1 候選版：[選擇性檔案類型提示及驗收](docs/ADVISORY_CANDIDATE.md)。以下的公開 Stable 1.0.0 連結不變。候選版尚未公開及簽署。
+
 將準備寄出、公開上載或餵給 AI 的文件拖入程式，查看潛在私隱風險及檢查限制。Rust 本機唯讀掃描，沒有帳戶或 AI API。
 
 - JPEG / PNG：EXIF、GPS、裝置資料、文字 Metadata。

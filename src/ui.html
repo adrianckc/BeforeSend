@@ -47,13 +47,13 @@ header button{min-width:64px}
 <main><div class="hero"><div><h1>Check before sharing</h1><p>Drop files here. Originals stay unchanged.</p><p class="small">JPEG · PNG · Office · PDF · ZIP · UTF-8　<span>50 files max · 32 MiB each</span></p></div>
 <div class="buttons"><button class="primary" id="choose">Choose files</button><button id="demo">Try sample</button></div></div>
 <div class="summary"><div class="stat"><b id="files">0</b><span>Reports</span></div><div class="stat"><b id="findings">0</b><span>Findings</span></div><div class="stat"><b id="partial">0</b><span>Partial reports</span></div><div class="stat"><b id="high">0</b><span>High-risk reports</span></div></div>
-<div class="section"><h2>Inspection report</h2><div class="buttons"><button id="ocr" hidden>Windows OCR</button><button id="preview" hidden>Mask regions</button><button id="batch" hidden>Batch copies</button><button id="cancel" hidden>Cancel after this file</button><button id="clean" disabled title="Select one JPEG or PNG. Creates a new file only; selected metadata, not full anonymity.">Create image copy</button><button id="save" disabled>Save detailed JSON</button><button id="save-summary" disabled title="Aggregate counts only. No filenames, locations, hashes, byte sizes or snippets. Counts may reveal context.">Save share summary</button></div></div><p class="small">Share summary includes counts only. Detailed JSON includes filenames, hashes and paths.</p><div id="notice" class="notice" role="status" aria-live="polite"></div>
+<div class="section"><h2>Inspection report</h2><div class="buttons"><button id="advisory" hidden title="Optional. Requires a trusted local Python with Magika 1.0.3 installed.">Check file type (optional)</button><button id="ocr" hidden>Windows OCR</button><button id="preview" hidden>Mask regions</button><button id="batch" hidden>Batch copies</button><button id="cancel" hidden>Cancel after this file</button><button id="clean" disabled title="Select one JPEG or PNG. Creates a new file only; selected metadata, not full anonymity.">Create image copy</button><button id="save" disabled>Save detailed JSON</button><button id="save-summary" disabled title="Aggregate counts only. No filenames, locations, hashes, byte sizes or snippets. Counts may reveal context.">Save share summary</button></div></div><p class="small">Share summary includes counts only. Detailed JSON includes filenames, hashes and paths.</p><div id="notice" class="notice" role="status" aria-live="polite"></div>
 <section id="editor" hidden><h2>Mask regions</h2><p id="dimensions"></p>
 <p>Drag over the preview or enter original pixel coordinates from the top left. Check the saved PNG at full size. Areas outside your selection remain unverified.</p>
 <canvas id="canvas" style="display:block;max-width:100%;touch-action:none;cursor:crosshair;outline:1px solid var(--rule);margin:12px auto"></canvas>
 <form id="coords"><label>X <input type="number" min="0" required></label> <label>Y <input type="number" min="0" required></label> <label><span>Width</span> <input type="number" min="1" required></label> <label><span>Height</span> <input type="number" min="1" required></label> <button>Add</button></form>
 <div id="regions"></div><div class="buttons"><button id="undo">Undo</button><button id="back">Back</button><button id="mask" class="primary">Save masked PNG</button></div></section>
-<div id="copy-summary" hidden class="limit" role="status"></div><div id="results"><div class="empty"><strong>Start with a file or try the sample.</strong><p>Only selected files are read. Finding messages omit matched values; detailed reports include filenames and paths.</p></div></div>
+<section id="type-advice" class="limit" hidden role="status" aria-live="polite"></section><div id="copy-summary" hidden class="limit" role="status"></div><div id="results"><div class="empty"><strong>Start with a file or try the sample.</strong><p>Only selected files are read. Finding messages omit matched values; detailed reports include filenames and paths.</p></div></div>
 <footer>Review every limitation. Zero findings cannot certify privacy. Metadata copies retain pixels. PDF redaction is unverified.</footer></main>
 <script>
 const $=id=>document.getElementById(id);const send=x=>window.ipc.postMessage(x);
@@ -64,6 +64,10 @@ const labels={
  'Local only · no uploads':'只限本機 · 不會上載','Dark':'深色','Light':'淺色',
  'Check before sharing':'分享前檢查檔案','Drop files here. Originals stay unchanged.':'將檔案拖放到這裏。原檔會保持不變。','50 files max · 32 MiB each':'每次最多 50 個檔案，每個上限 32 MiB',
  'Choose files':'選擇檔案','Try sample':'試用範例','Reports':'報告','Findings':'發現項目','Partial reports':'檢查不完整','High-risk reports':'高風險報告',
+ 'Check file type (optional)':'選擇性檢查檔案類型',
+ 'Local file type advisory':'本機檔案類型提示',
+ 'Separate from privacy findings; no uploads. No warning is not a safety or type guarantee.':'與私隱檢查結果分開；不會上傳。沒有提示不代表檔案類型正確或安全。',
+ 'Choose trusted local Python with Magika 1.0.3. Maximum 8 MiB per file, 64 MiB total.':'請選擇已安裝 Magika 1.0.3 的可信任本機 Python。每檔最多 8 MiB，總共 64 MiB。',
  'Inspection report':'檢查報告','Windows OCR':'Windows 文字辨識','Mask regions':'遮蓋範圍','Batch copies':'批次另存圖片','Cancel after this file':'完成此檔後取消','Create image copy':'另存移除中繼資料的圖片','Save detailed JSON':'儲存詳細 JSON','Save share summary':'儲存分享摘要',
  'Share summary includes counts only. Detailed JSON includes filenames, hashes and paths.':'分享摘要只列統計數字。詳細 JSON 包含檔名、雜湊值及路徑。',
  'Start with a file or try the sample.':'選擇檔案或試用範例。','Only selected files are read. Finding messages omit matched values; detailed reports include filenames and paths.':'只讀取所選檔案。檢查結果不會引述配對內容，詳細報告會列出檔名及路徑。',
@@ -121,6 +125,19 @@ if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.c
 applyLanguage();
 window.notice=x=>{const n=$('notice');n.dataset.en=x;n.textContent=hk&&Object.hasOwn(labels,x)?labels[x]:x};
 
+window.allowAdvisory=()=>{$('advisory').hidden=false};
+$('advisory').onclick=()=>send('advisory');
+window.advisoryBusy=()=>{busy(true);notice('Choose trusted local Python with Magika 1.0.3. Maximum 8 MiB per file, 64 MiB total.')};
+window.advisoryResult=result=>{
+ const box=$('type-advice');box.hidden=false;box.replaceChildren();
+ box.append(node('strong','Local file type advisory'),node('p','Separate from privacy findings; no uploads. No warning is not a safety or type guarantee.'));
+ if(result.error){const p=node('p',result.error);p.dataset.hk='無法完成類型提示。原私隱報告不變；請檢查可信任的 Python、檔案大小及有否變更。';box.append(p)}
+ else {
+  for(const h of result.hints){const text='File '+h.index+': '+(h.mismatch?'Possible extension mismatch':'No high-confidence mismatch warning')+' ('+h.label+', '+Math.round(h.score*100)+'%)';
+    const p=node('p',text);p.dataset.hk='檔案 '+h.index+'：'+(h.mismatch?'副檔名可能不符':'沒有高置信度副檔名不符提示')+' ('+h.label+', '+Math.round(h.score*100)+'%)';box.append(p)}
+ }
+ applyLanguage();
+};
 window.allowBatch=()=>{$('batch').hidden=false};
 $('batch').onclick=()=>send('batch');$('cancel').onclick=()=>{send('cancel');$('cancel').disabled=true};
 window.progress=i=>{$('cancel').hidden=false;notice('Copying '+i+' / '+$('files').textContent+' · Please wait')};
@@ -172,7 +189,7 @@ window.preview=([w,h,pw,ph,hex])=>{
  $('mask').onclick=()=>send('mask:'+JSON.stringify(rects));
  render();$('editor').scrollIntoView();
 };
-window.busy=b=>{closeEditor();$('ocr').hidden=$('preview').hidden=true;$('batch').hidden=true;$('cancel').hidden=true;$('cancel').disabled=false;$('choose').disabled=b;$('demo').disabled=b;$('save').disabled=b;$('save-summary').disabled=b;$('clean').disabled=true; if(b)notice('Inspecting only the selected files…')};
+window.busy=b=>{closeEditor();$('advisory').hidden=true;$('type-advice').hidden=true;$('ocr').hidden=$('preview').hidden=true;$('batch').hidden=true;$('cancel').hidden=true;$('cancel').disabled=false;$('choose').disabled=b;$('demo').disabled=b;$('save').disabled=b;$('save-summary').disabled=b;$('clean').disabled=true; if(b)notice('Inspecting only the selected files…')};
 window.copySummary=(removed,masked)=>{const b=$('copy-summary');b.hidden=false;delete b.dataset.en;b.textContent=masked?'Flat RGB PNG · Mask pixels verified · Outside regions not certified.':'Selected blocks removed: '+removed.length+' ('+[...new Set(removed)].join(', ')+'). Encoded image data retained and copy read back. Review both reports; not full anonymization.';applyLanguage();const names=$('results').querySelectorAll('.fileName');if(names.length===2){names[0].textContent='ORIGINAL / '+names[0].textContent;names[1].textContent='NEW COPY / '+names[1].textContent;}};
 window.receive=(rows,canClean=false)=>{$('copy-summary').hidden=true;
  busy(false);$('ocr').hidden=$('preview').hidden=!canClean;notice(rows.length?'Inspection finished. Review high findings and coverage limits; share summary contains counts only.':'No reports returned.');
