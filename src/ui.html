@@ -133,8 +133,13 @@ window.advisoryResult=result=>{
  box.append(node('strong','Local file type advisory'),node('p','Separate from privacy findings; no uploads. No warning is not a safety or type guarantee.'));
  if(result.error){const p=node('p',result.error);p.dataset.hk='無法完成類型提示。原私隱報告不變；請檢查可信任的 Python、檔案大小及有否變更。';box.append(p)}
  else {
-  for(const h of result.hints){const text='File '+h.index+': '+(h.mismatch?'Possible extension mismatch':'No high-confidence mismatch warning')+' ('+h.label+', '+Math.round(h.score*100)+'%)';
-    const p=node('p',text);p.dataset.hk='檔案 '+h.index+'：'+(h.mismatch?'副檔名可能不符':'沒有高置信度副檔名不符提示')+' ('+h.label+', '+Math.round(h.score*100)+'%)';box.append(p)}
+  for(const h of result.hints){
+    const inconclusive=!h.mismatch && h.reason!=='compatible';
+    const score='model score '+h.score.toFixed(6);
+    const outcome=h.mismatch?'Possible extension mismatch':inconclusive?'Type advisory inconclusive; review manually':'No high-confidence mismatch warning';
+    const zh=h.mismatch?'副檔名可能不符':inconclusive?'類型提示無法作結論；請人工核對':'沒有高置信度副檔名不符提示';
+    const text='File '+h.index+': '+outcome+' ('+h.label+', '+score+')';
+    const p=node('p',text);p.dataset.hk='檔案 '+h.index+'：'+zh+' ('+h.label+'，模型分數 '+h.score.toFixed(6)+')';box.append(p)}
  }
  applyLanguage();
 };

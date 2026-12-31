@@ -253,7 +253,7 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
             r.format = "JPEG"
         }
         jpeg(r, data, loc);
-        if !matches!(e.as_str(), "jpg" | "jpeg") {
+        if !matches!(e.as_str(), "jpg" | "jpeg" | "jpe" | "jfif") {
             r.limit("Extension does not match JPEG signature.")
         }
     } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
@@ -286,7 +286,8 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
                 _ => "ZIP",
             }
         }
-        if !office && e != "zip" {
+        let odf = matches!(e.as_str(), "odt" | "ods" | "odp" | "odg" | "odf");
+        if !office && !odf && e != "zip" {
             r.limit("Extension does not match ZIP signature.")
         }
         archive(
@@ -296,6 +297,7 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
             budget,
             depth,
             if office { Some(e.as_str()) } else { None },
+            if odf { Some(e.as_str()) } else { None },
         );
     } else if matches!(
         e.as_str(),
@@ -577,7 +579,11 @@ fn archive(
     budget: &mut usize,
     depth: usize,
     office: Option<&str>,
+    odf: Option<&str>,
 ) {
+    if odf.is_some() {
+        r.limit(format!("{loc}: ODF privacy structures and document validity not verified; bounded ZIP members only."));
+    }
     // Conservative early stop before allocating the ZIP directory.
     if d.windows(4)
         .filter(|w| *w == b"PK\x01\x02")
@@ -602,6 +608,10 @@ fn archive(
     let mut names = HashSet::new();
     let mut root = false;
     let mut types = false;
+    let mut odf_declared = None;
+    let mut odf_content = false;
+    let mut odf_manifest = false;
+    let mut odf_ambiguous = false;
     for i in 0..z.len() {
         let Ok(mut f) = z.by_index(i) else {
             r.limit(format!(
@@ -640,6 +650,12 @@ fn archive(
             continue;
         }
         if !names.insert(norm.to_ascii_lowercase()) {
+            if matches!(
+                norm.to_ascii_lowercase().as_str(),
+                "mimetype" | "content.xml" | "meta-inf/manifest.xml"
+            ) {
+                odf_ambiguous = true;
+            }
             r.limit(format!(
                 "{member}: duplicate case-insensitive archive path."
             ));
@@ -694,10 +710,35 @@ fn archive(
             continue;
         }
 
+        if odf.is_some() {
+            // ODF defines the first, uncompressed mimetype entry as the declared media type.
+            // This is a bounded marker check only, not verification of a valid ODF document.
+            if norm == "mimetype" && i == 0 && f.compression() == zip::CompressionMethod::Stored {
+                odf_declared = match buf.as_slice() {
+                    b"application/vnd.oasis.opendocument.text" => Some("odt"),
+                    b"application/vnd.oasis.opendocument.spreadsheet" => Some("ods"),
+                    b"application/vnd.oasis.opendocument.presentation" => Some("odp"),
+                    b"application/vnd.oasis.opendocument.graphics" => Some("odg"),
+                    b"application/vnd.oasis.opendocument.formula" => Some("odf"),
+                    _ => None,
+                };
+            }
+            odf_content |= norm == "content.xml";
+            odf_manifest |= norm == "META-INF/manifest.xml";
+        }
         if office.is_some() {
             office_entry(r, &norm, &buf, &member);
         } else {
             scan(r, &name, &buf, &member, budget, depth + 1);
+        }
+    }
+    if let Some(expected) = odf {
+        if odf_ambiguous || !odf_content || !odf_manifest || odf_declared.is_none() {
+            r.limit(format!(
+                "{loc}: ODF extension could not be verified against package markers."
+            ));
+        } else if odf_declared != Some(expected) {
+            r.limit("Extension does not match declared ODF media type.");
         }
     }
     if office.is_some() {

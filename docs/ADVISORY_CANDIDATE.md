@@ -21,3 +21,15 @@ Use the existing test scripts and run the explicit integration test with **BEFOR
 
 ## Signing readiness
 Windows MSVC builds embed matching ProductName and ProductVersion version resources using the existing Windows SDK rc.exe. Set BEFORESEND_RC to a trusted installed absolute rc.exe only if needed; no automatic SDK installation. Non-MSVC targets do not embed this Windows resource. The verified local candidate is not a SignPath approved build or signed product. Formal release requires explicit approval.
+
+## Boundary and alias follow-up (2027-01-01 HKT)
+A separately generated local synthetic challenge set tested 23 families: 92 correctly named ordinary files, 92 intentionally mismatched names and 24 uncertain controls. The initial candidate produced 15 false advisory warnings on the 92 correct names (legitimate `.jpe`, `.jfif`, `.db`, `.xsl`, `.xslt`, `.ndjson`, `.cfg`, `.conf`, `.pyw`, `.bash` variants); one malformed PNG produced an overconfident classification. The revised candidate explicitly handles these aliases, suppresses degenerate and contradictory signature cases, and preserves native safety decisions. Native ODF declared package markers are identified conservatively but intentionally do not imply valid or safe contents. JPEG alias recognition does not expand clean-copy eligibility.
+
+| Local synthetic comparison | Original candidate on set A | Revised on set A | Revised on fresh set B |
+| --- | ---: | ---: | ---: |
+| False advisory warnings, ordinary correct names | 15/92 | 0/92 | 0/92 |
+| Correct ordinary mismatch warnings | 88/92 | 88/92 | 88/92 |
+| Uncertain controls producing mismatch warnings | 1/24 | 0/24 | 0/24 |
+| Native false extension warnings on correct names | 10/92 | 0/92 | 0/92 |
+
+Four deliberately misnamed HTML samples in each revised set remained inconclusive at the unchanged 0.95 threshold. These are generated challenges, not a real-world generalization guarantee. Both revised runs retained all 208 source hashes and byte-identical native reports within each run; all 11 batches completed, eight rejected boundary conditions and exact 8 MiB acceptance behaved as expected. The prior frozen 368-fixture native helper replay independently matched 368/368, including 160 mismatch warnings. The two new challenge sets were local-only, frozen before inference (truth manifests SHA-256 `c696376c6a3d21f0c8623bc683b0fb6353d02c718a91ebea33e7fa622e67c04b` and `5ece7a4e519e6e15eca8a7a8c939c6a61e08ea4d1810b51f4e82aad61fae1bc4`); their full corpus is not included in this commit. The revised regular Windows regression suite passed 72 tests, including the junction guard. External real-world validation and human beta, signing, and new candidate CI remain separate gates. No Stable changes or release were made.

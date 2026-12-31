@@ -32,12 +32,27 @@ pub struct Hint {
     label: String,
     score: f64,
     mismatch: bool,
+    reason: &'static str,
 }
 
 fn valid_token(s: &str) -> bool {
     !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
+// These compatibility aliases suppress only a classifier mismatch warning, not a native finding.
+fn compatible_alias(label: &str, ext: &str) -> bool {
+    let e = ext.to_ascii_lowercase();
+    match label.to_ascii_lowercase().as_str() {
+        "jpeg" => matches!(e.as_str(), "jpe" | "jfif"),
+        "sqlite" => matches!(e.as_str(), "db" | "sqlite3" | "db3"),
+        "xml" => matches!(e.as_str(), "xsl" | "xslt" | "xsd"),
+        "jsonl" => matches!(e.as_str(), "ndjson" | "jl"),
+        "ini" => matches!(e.as_str(), "cfg" | "conf"),
+        "python" => e == "pyw",
+        "shell" => e == "bash",
+        _ => false,
+    }
+}
 fn hint(index: usize, raw: Raw, ext: &str) -> Result<Hint, &'static str> {
     if !valid_token(&raw.label)
         || !raw.score.is_finite()
@@ -64,16 +79,48 @@ fn hint(index: usize, raw: Raw, ext: &str) -> Result<Hint, &'static str> {
         .map(|x| x.trim_start_matches('.'))
         .filter(|x| !x.is_empty() && x.len() <= 32 && x.bytes().all(|b| b.is_ascii_alphanumeric()))
         .collect();
-    let mismatch = raw.score >= 0.95
-        && !generic.contains(&raw.label.to_ascii_lowercase().as_str())
-        && !extensions.is_empty()
-        && !extensions.iter().any(|x| x.eq_ignore_ascii_case(ext));
+    let reason = if ext.is_empty()
+        || raw.score < 0.95
+        || generic.contains(&raw.label.to_ascii_lowercase().as_str())
+        || extensions.is_empty()
+    {
+        "uncertain"
+    } else if extensions.iter().any(|x| x.eq_ignore_ascii_case(ext))
+        || compatible_alias(&raw.label, ext)
+    {
+        "compatible"
+    } else {
+        "mismatch"
+    };
     Ok(Hint {
         index,
         label: raw.label,
         score: raw.score,
-        mismatch,
+        mismatch: reason == "mismatch",
+        reason,
     })
+}
+fn contextualize(mut h: Hint, report: &Report, bytes: &[u8]) -> Hint {
+    // High model confidence is not proof of format. Don't emit a mismatch
+    // conclusion on degenerate samples or when a strong native signature conflicts.
+    let degenerate = bytes.len() < 16
+        || bytes
+            .first()
+            .is_some_and(|first| bytes.iter().all(|b| b == first));
+    let native = match report.format {
+        "JPEG" => Some("jpeg"),
+        "PNG" => Some("png"),
+        "PDF" => Some("pdf"),
+        _ => None,
+    };
+    if degenerate {
+        h.mismatch = false;
+        h.reason = "degenerate";
+    } else if native.is_some_and(|label| !h.label.eq_ignore_ascii_case(label)) {
+        h.mismatch = false;
+        h.reason = "native_conflict";
+    }
+    h
 }
 
 fn read_verified(path: &Path, report: &Report) -> Result<Vec<u8>, &'static str> {
@@ -193,9 +240,13 @@ pub fn scan(
     }
     let mut hints = Vec::new();
     for (i, ((path, report), raw)) in paths.iter().zip(reports).zip(rows).enumerate() {
-        read_verified(path, report)?;
+        let verified_bytes = read_verified(path, report)?;
         let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
-        hints.push(hint(i + 1, raw, ext)?);
+        hints.push(contextualize(
+            hint(i + 1, raw, ext)?,
+            report,
+            &verified_bytes,
+        ));
     }
     Ok(hints)
 }
@@ -221,6 +272,61 @@ mod tests {
         assert!(!hint(1, row("txt", 1., &["txt"]), "pdf").unwrap().mismatch);
         assert!(!hint(1, row("png", 1., &["png"]), "PNG").unwrap().mismatch);
         assert!(!hint(1, row("png", 1., &[]), "pdf").unwrap().mismatch);
+    }
+    #[test]
+    fn legitimate_aliases_are_not_mismatch_claims() {
+        for (label, raw_ext, alias) in [
+            ("jpeg", "jpg", "jpe"),
+            ("jpeg", "jpg", "JFIF"),
+            ("sqlite", "sqlite", "db"),
+            ("xml", "xml", "xslt"),
+            ("xml", "xml", "xsl"),
+            ("jsonl", "jsonl", "ndjson"),
+            ("ini", "ini", "cfg"),
+            ("ini", "ini", "conf"),
+            ("python", "py", "pyw"),
+            ("shell", "sh", "bash"),
+        ] {
+            let h = hint(1, row(label, 0.999, &[raw_ext]), alias).unwrap();
+            assert!(!h.mismatch && h.reason == "compatible", "{label}/{alias}");
+            assert!(
+                hint(1, row(label, 0.999, &[raw_ext]), "pdf")
+                    .unwrap()
+                    .mismatch
+            );
+        }
+        assert_eq!(
+            hint(1, row("png", 1., &["png"]), "").unwrap().reason,
+            "uncertain"
+        );
+    }
+    #[test]
+    fn degenerate_and_signature_conflicts_are_inconclusive() {
+        let all_zero = vec![0; 1024];
+        let r = crate::inspect("x.bin", &all_zero);
+        let h = contextualize(
+            hint(1, row("iso", 0.999, &["iso"]), "bin").unwrap(),
+            &r,
+            &all_zero,
+        );
+        assert!(!h.mismatch && h.reason == "degenerate");
+        let truncated = b"\x89PNG\r\n\x1a\nNOT_A_REAL_PNG";
+        let r = crate::inspect("x.png", truncated);
+        let h = contextualize(
+            hint(1, row("csv", 0.999, &["csv"]), "png").unwrap(),
+            &r,
+            truncated,
+        );
+        assert!(!h.mismatch && h.reason == "native_conflict");
+        let r = crate::inspect("x.pdf", truncated);
+        assert!(
+            contextualize(
+                hint(1, row("png", 0.999, &["png"]), "pdf").unwrap(),
+                &r,
+                truncated
+            )
+            .mismatch
+        );
     }
     #[test]
     fn rejects_invalid_classifier_output() {
