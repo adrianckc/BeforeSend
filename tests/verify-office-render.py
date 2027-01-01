@@ -4,7 +4,7 @@ No existing process of the tested Office app may be running. No user documents o
 """
 from pathlib import Path
 from xml.etree import ElementTree as ET
-import sys, json, hashlib, subprocess, tempfile, zipfile, os
+import sys, json, hashlib, subprocess, tempfile, zipfile, os, time
 import fitz
 from docx import Document
 from docx.oxml import OxmlElement
@@ -112,7 +112,14 @@ def pdf_content(path):
 def normal(kind,src):
     original=sha(src);dst=root/("review-"+src.name);copy(src,dst);newhash=sha(dst)
     a=root/(src.stem+"-orig.pdf");b=root/(src.stem+"-review.pdf")
-    first=export_native(kind,src,a);second=export_native(kind,dst,b)
+    first=export_native(kind,src,a)
+    # COM Quit can return just before the agent-created server exits.
+    # Wait only for absence; never terminate or attach to an existing Office process.
+    deadline=time.monotonic()+15
+    while office_processes(kind) and time.monotonic()<deadline:
+        time.sleep(0.5)
+    assert not office_processes(kind),"Office still running after export; will not take over"
+    second=export_native(kind,dst,b)
     page1=pdf_content(a);page2=pdf_content(b)
     assert first==second,(first,second)
     if kind=="excel": assert first["formula"]=="=SUM(B2:B3)" and first["result"]==42.0 and first["charts"]==1 and first["sheets"]==1
