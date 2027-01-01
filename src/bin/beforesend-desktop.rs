@@ -24,11 +24,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     enum Message {
         Ready,
         Choose,
+        ChooseFolder,
+        FolderDone(Option<beforesend::bundle::Bundle>),
         Demo,
         Save,
         SaveSummary,
         Clean,
+        OfficeCopy,
         Ocr,
+        Advisory,
+        AdvisoryDone(Result<Vec<beforesend::advisory::Hint>, String>),
         Preview,
         PreviewDone(Result<String, String>),
         Mask(Vec<[u32; 4]>),
@@ -64,12 +69,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let _ = match req.body().as_str() {
                 "ready" => ipc.send_event(Message::Ready),
                 "choose" => ipc.send_event(Message::Choose),
+                "choose-folder" => ipc.send_event(Message::ChooseFolder),
                 "demo" => ipc.send_event(Message::Demo),
                 "save" => ipc.send_event(Message::Save),
                 "save-summary" => ipc.send_event(Message::SaveSummary),
                 "batch" => ipc.send_event(Message::Batch),
                 "cancel" => ipc.send_event(Message::Cancel),
                 "ocr" => ipc.send_event(Message::Ocr),
+                "advisory" => ipc.send_event(Message::Advisory),
                 "preview" => ipc.send_event(Message::Preview),
                 s if s.starts_with("mask:") && s.len() <= 1024 => {
                     let Ok(rects) = serde_json::from_str::<Vec<[u32; 4]>>(&s[5..]) else {
@@ -81,6 +88,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     ipc.send_event(Message::Mask(rects))
                 }
                 "clean" => ipc.send_event(Message::Clean),
+                "office-copy" => ipc.send_event(Message::OfficeCopy),
                 _ => return,
             };
         })
@@ -101,6 +109,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let cancel = Arc::new(AtomicBool::new(false));
     let mut selection = Vec::new();
     let mut batch = None;
+    let mut folder_report: Option<beforesend::bundle::Bundle> = None;
     let mut editing = false;
     let mut busy = false;
     let show = |r: &[Report], enabled: bool| {
@@ -113,6 +122,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             serde_json::to_string(&data).unwrap(),
             enabled
         )
+    };
+    let office_selected = |p: &[PathBuf], r: &[Report]| {
+        p.len() == 1 && r.len() == 1 && beforesend::office_copy::can_offer(&r[0])
     };
     let notice = |s: &str| format!("window.notice({});", serde_json::to_string(s).unwrap());
     let handler = move |event: Event<'_, Message>,
@@ -135,6 +147,42 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 {
                     let _ = proxy.send_event(Message::Files(paths));
                 }
+            }
+            Event::UserEvent(Message::ChooseFolder) if !busy => {
+                if let Some(folder) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Select one local folder for read-only inspection")
+                    .pick_folder()
+                {
+                    busy = true;
+                    let _ = view.evaluate_script("window.busy(true);window.notice('Inspecting selected folder within explicit limits…');");
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let result =
+                            std::panic::catch_unwind(|| beforesend::bundle::scan_folder(&folder))
+                                .ok();
+                        let _ = tx.send_event(Message::FolderDone(result));
+                    });
+                }
+            }
+            Event::UserEvent(Message::FolderDone(result)) => {
+                busy = false;
+                copy = None;
+                batch = None;
+                source = None;
+                editing = false;
+                selection.clear();
+                reports = result
+                    .as_ref()
+                    .map(|b| b.reports.clone())
+                    .unwrap_or_default();
+                folder_report = result;
+                let _ = view.evaluate_script(&show(&reports, false));
+                let _ = view.evaluate_script(&notice(if folder_report.is_some() {
+                    "Folder preflight finished. Read-only; always PARTIAL. Review folder coverage and high findings."
+                } else {
+                    "Folder inspection failed. No report; do not assume files were checked."
+                }));
             }
             Event::UserEvent(Message::Demo) if !busy => {
                 let _ = proxy.send_event(Message::Done(beforesend::demo(), vec![]));
@@ -160,6 +208,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             Event::UserEvent(Message::Done(r, p)) => {
                 busy = false;
+                folder_report = None;
                 reports = r;
                 copy = None;
                 editing = false;
@@ -171,14 +220,66 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         && matches!(reports[0].format, "JPEG" | "PNG")
                 });
                 let _ = view.evaluate_script(&show(&reports, source.is_some()));
+                if office_selected(&selection, &reports) {
+                    let _ = view.evaluate_script("window.allowOffice();");
+                }
                 if selection.len() > 1 && selection.len() == reports.len() {
                     let _ = view.evaluate_script("window.allowBatch();");
+                }
+                if !selection.is_empty() && selection.len() == reports.len() {
+                    let _ = view.evaluate_script("window.allowAdvisory();");
                 }
                 if reports.is_empty() {
                     let _ = view.evaluate_script(&notice(
                         "Inspection returned no report. Do not assume files were checked.",
                     ));
                 }
+            }
+            Event::UserEvent(Message::Advisory)
+                if !busy
+                    && !selection.is_empty()
+                    && selection.len() == reports.len()
+                    && copy.is_none()
+                    && batch.is_none() =>
+            {
+                if let Some(python) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Select your trusted local Python with Magika 1.0.3")
+                    .add_filter("Python executable", &["exe"])
+                    .pick_file()
+                {
+                    busy = true;
+                    let _ = view.evaluate_script("window.advisoryBusy();");
+                    let paths = selection.clone();
+                    let scans = reports.clone();
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let result = std::panic::catch_unwind(|| {
+                            beforesend::advisory::scan(&python, &paths, &scans)
+                        })
+                        .unwrap_or(Err(
+                            "Type advisory unavailable. Existing privacy report is unchanged.",
+                        ))
+                        .map_err(str::to_string);
+                        let _ = tx.send_event(Message::AdvisoryDone(result));
+                    });
+                }
+            }
+            Event::UserEvent(Message::AdvisoryDone(result)) => {
+                busy = false;
+                let _ = view.evaluate_script(&show(&reports, source.is_some()));
+                let _ = view.evaluate_script("window.allowAdvisory();");
+                if office_selected(&selection, &reports) {
+                    let _ = view.evaluate_script("window.allowOffice();");
+                }
+                if selection.len() > 1 {
+                    let _ = view.evaluate_script("window.allowBatch();");
+                }
+                let response = match result {
+                    Ok(hints) => serde_json::json!({"hints": hints}),
+                    Err(message) => serde_json::json!({"error": message}),
+                };
+                let _ = view.evaluate_script(&format!("window.advisoryResult({response});"));
             }
             Event::UserEvent(Message::Batch)
                 if !busy && selection.len() > 1 && selection.len() == reports.len() =>
@@ -310,6 +411,37 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     });
                 }
             }
+            Event::UserEvent(Message::OfficeCopy)
+                if !busy
+                    && copy.is_none()
+                    && batch.is_none()
+                    && office_selected(&selection, &reports) =>
+            {
+                let input = selection[0].clone();
+                let ext = input.extension().and_then(|s| s.to_str()).unwrap_or("docx");
+                let checksum = reports[0].sha256.clone();
+                if let Some(output) = rfd::FileDialog::new()
+                    .set_parent(&window)
+                    .set_title("Confirm new Office core-properties copy - NOT anonymized")
+                    .set_file_name(format!("review-copy.{ext}"))
+                    .add_filter("Office document", &[ext])
+                    .save_file()
+                {
+                    busy = true;
+                    let _ = view.evaluate_script("window.busy(true);");
+                    let tx = proxy.clone();
+                    std::thread::spawn(move || {
+                        let result = std::panic::catch_unwind(|| {
+                            beforesend::office_copy::clean_office_file(&input, &output, &checksum)
+                        })
+                        .map_err(|_| {
+                            "Office copy failed unexpectedly. Do not share output.".to_string()
+                        })
+                        .and_then(|r| r.map(Box::new).map_err(|e| e.to_string()));
+                        let _ = tx.send_event(Message::CopyDone(result));
+                    });
+                }
+            }
             Event::UserEvent(Message::Clean) if !busy && source.is_some() => {
                 let input = source.as_ref().unwrap().clone();
                 let ext = input.extension().and_then(|s| s.to_str()).unwrap_or("png");
@@ -352,14 +484,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         }
                         reports = vec![r.source.clone(), r.output.clone()];
                         let masked = r.scope == beforesend::pixels::MASK_SCOPE;
+                        let office = r.scope == beforesend::office_copy::SCOPE;
                         let removed = r.removed.len();
                         let blocks = serde_json::to_string(&r.removed).unwrap();
                         copy = Some(r);
                         source = None;
                         let _ = view.evaluate_script(&show(&reports, false));
-                        let _ = view
-                            .evaluate_script(&format!("window.copySummary({blocks},{masked});"));
-                        if masked {
+                        let _ = view.evaluate_script(&format!(
+                            "window.copySummary({blocks},{masked},{office});"
+                        ));
+                        if office {
+                            let _ = view.evaluate_script(&notice("Office core properties cleared. All other member payloads verified unchanged. Review remaining content in Office; PARTIAL only."));
+                        } else if masked {
                             let _ = view.evaluate_script(&notice(
                                 "Mask pixels checked. Review outside selected regions.",
                             ));
@@ -369,6 +505,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     Err(e) => {
                         let _ = view.evaluate_script(&show(&reports, source.is_some()));
+                        if office_selected(&selection, &reports) {
+                            let _ = view.evaluate_script("window.allowOffice();");
+                        }
                         let _ =
                             view.evaluate_script(&notice(&format!("Copy refused or failed: {e}")));
                     }
@@ -386,7 +525,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         .iter()
                         .map(|r| serde_json::json!({"status":r.status(),"report":r}))
                         .collect();
-                    let data = if let Some(ref b) = batch {
+                    let data = if let Some(ref f) = folder_report {
+                        serde_json::to_vec_pretty(f).unwrap()
+                    } else if let Some(ref b) = batch {
                         serde_json::to_vec_pretty(b).unwrap()
                     } else if let Some(ref c) = copy {
                         serde_json::to_vec_pretty(c).unwrap()
@@ -405,8 +546,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     .add_filter("JSON summary", &["json"])
                     .save_file()
                 {
-                    let data = serde_json::to_vec_pretty(&beforesend::summary::summarize(&reports))
-                        .unwrap();
+                    let data = if let Some(ref f) = folder_report {
+                        serde_json::to_vec_pretty(&f.summary()).unwrap()
+                    } else {
+                        serde_json::to_vec_pretty(&beforesend::summary::summarize(&reports))
+                            .unwrap()
+                    };
                     let ok = beforesend::summary::save_new_json(&path, &data).is_ok();
                     let _=view.evaluate_script(&notice(if ok{"Aggregate summary saved. Counts may still reveal context; review before sharing."}else{"Could not save summary. Choose a new .json filename. A failed write may leave an incomplete file."}));
                 }

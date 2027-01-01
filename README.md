@@ -1,4 +1,6 @@
-# BeforeSend 1.0.0
+# BeforeSend
+
+> Local 1.1.0-rc.1 candidate: [folder/ZIP inspection](docs/SHARE_BUNDLE_CANDIDATE.md) and [Office core-property candidate](docs/OFFICE_COPY_CANDIDATE.md). See [optional file-type advisory and verification](docs/ADVISORY_CANDIDATE.md). The release link below remains public Stable 1.0.0. The candidate is not published or signed.
 
 **Check before sharing.** Inspect selected files for privacy risks before emailing, publishing, or uploading to AI. Batch-clean eligible images and verify separate copies. The Rust app works offline, with no account or model API. It leaves source bytes in place.
 
@@ -22,6 +24,8 @@ The CLI is available separately in the same Windows ZIP:
 .\beforesend.exe mask C:\Example\a.png C:\Example\masked.png 12,20,36,18 50,50,8,8
 .\beforesend.exe pdf-text C:\Trusted\python.exe C:\Trusted\Lib\site-packages C:\Example\file.pdf
 ```
+
+For the local candidate, scan a selected folder with `scan-folder FOLDER` or `scan-folder-summary FOLDER`; create a reviewed single-file Office core-property copy using `clean-office INPUT NEW_OUTPUT REVIEWED_SHA256`. These operations do not certify privacy.
 
 Exit 0: no configured findings and no reported coverage limitations. Exit 2: review needed or partial coverage. Exit 1: command misuse or copy refusal/failure. For clean-image, exit 0 indicates selected metadata removed, re-inspection and read-back succeeded; it does not assert complete privacy. A zero finding count never certifies safety.
 
@@ -61,7 +65,7 @@ The v0.2 preview added a **narrow, lossless image metadata-copy mode**. It does 
 - Static PNG: remove EXIF, textual chunks (tEXt/zTXt/iTXt) and tIME. Keep encoded IDAT data, color profiles and other retained chunks. Reject invalid CRC, trailing bytes, APNG, unknown critical chunks and non-normal EXIF orientation.
 - Transparent pixels may still contain nonvisible RGB data. The scanner flags alpha/transparency and the copy **does not** erase pixel content, steganography, visible text or other retained metadata. Use the separate Windows mask command for manually selected regions.
 - No existing filename is overwritten. Output alternate-data-stream and reserved Windows device filenames are refused. Check the original and output digests, re-inspect the new output, and confirm the source has not changed between inspection/copy. Refusals create no output before writing; I/O failures may leave an incomplete new file, explicitly reported as not shareable. A source that changes after writing triggers a rescan warning.
-- JPEG and PNG outputs remain **PARTIAL** coverage because full decoded content is not scanned. Only supported metadata blocks were removed. No complete anonymity claim. PDF and Office remain inspect-only.
+- JPEG and PNG outputs remain **PARTIAL** coverage because full decoded content is not scanned. Only supported metadata blocks were removed. No complete anonymity claim. In public Stable 1.0.0, PDF and Office remain inspect-only. The local Office candidate adds only the bounded core-property copy described above.
 
 It never follows external document relationships or executes embedded content. For PDF redaction, use a trusted redaction tool and independent validation. For Office, use Document Inspector on a separate copy. For image cleanup, export a separate copy with a trusted editor and verify.
 

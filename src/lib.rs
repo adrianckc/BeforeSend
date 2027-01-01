@@ -1,6 +1,9 @@
 //! BeforeSend: inspect only explicitly chosen files. No network, extraction, or edits.
+pub mod advisory;
 pub mod batch;
+pub mod bundle;
 pub mod clean;
+pub mod office_copy;
 pub mod pdf_text;
 #[cfg(windows)]
 pub mod pixels;
@@ -252,7 +255,7 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
             r.format = "JPEG"
         }
         jpeg(r, data, loc);
-        if !matches!(e.as_str(), "jpg" | "jpeg") {
+        if !matches!(e.as_str(), "jpg" | "jpeg" | "jpe" | "jfif") {
             r.limit("Extension does not match JPEG signature.")
         }
     } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
@@ -285,7 +288,8 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
                 _ => "ZIP",
             }
         }
-        if !office && e != "zip" {
+        let odf = matches!(e.as_str(), "odt" | "ods" | "odp" | "odg" | "odf");
+        if !office && !odf && e != "zip" {
             r.limit("Extension does not match ZIP signature.")
         }
         archive(
@@ -295,6 +299,7 @@ fn scan(r: &mut Report, name: &str, data: &[u8], loc: &str, budget: &mut usize, 
             budget,
             depth,
             if office { Some(e.as_str()) } else { None },
+            if odf { Some(e.as_str()) } else { None },
         );
     } else if matches!(
         e.as_str(),
@@ -328,6 +333,32 @@ fn privacy_hints(r: &mut Report, s: &str, loc: &str) {
     let re=SECRET.get_or_init(||Regex::new(r#"(?im)(?:api[_ -]?key|access[_ -]?token|client[_ -]?secret|password|passwd|refresh[_ -]?token|auth[_ -]?token|secret[_ -]?key)\s*["']?\s*[:=]\s*["']?[A-Za-z0-9!@#$%^&*_\-+/=]{6,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"#).unwrap());
     if re.is_match(s) {
         r.add("possible_secret","high",loc,"A credential-like assignment or private-key marker was detected. Matched values are not quoted by this finding.","Review the source; remove secrets from the copy and rotate genuine exposed credentials.")
+    }
+}
+fn privacy_name_hints(r: &mut Report, name: &str, loc: &str) {
+    privacy_hints(r, name, loc);
+    let norm = name.replace('\\', "/").to_ascii_lowercase();
+    if norm.split('/').any(|s| {
+        s == ".git"
+            || s == ".env"
+            || s.starts_with(".env.")
+            || matches!(
+                s,
+                "id_rsa" | "id_ed25519" | "id_ecdsa" | "credentials.json" | "secrets.json" | ".aws"
+            )
+    }) {
+        r.add(
+            "sensitive_filename",
+            "high",
+            loc,
+            "A path component resembles a configuration, repository, credentials or key file.",
+            "Review whether the file or directory belongs in the sharing copy.",
+        );
+    }
+    if norm.split('/').any(|s| {
+        s.ends_with(".pfx") || s.ends_with(".p12") || s.ends_with(".kdbx") || s.ends_with(".pem")
+    }) {
+        r.add("possible_sensitive_filename","review",loc,"A path component resembles a certificate, key or password database file; it may be benign.","Verify intended recipient and file type before sharing.");
     }
 }
 fn exif(r: &mut Report, data: &[u8], loc: &str) {
@@ -576,7 +607,11 @@ fn archive(
     budget: &mut usize,
     depth: usize,
     office: Option<&str>,
+    odf: Option<&str>,
 ) {
+    if odf.is_some() {
+        r.limit(format!("{loc}: ODF privacy structures and document validity not verified; bounded ZIP members only."));
+    }
     // Conservative early stop before allocating the ZIP directory.
     if d.windows(4)
         .filter(|w| *w == b"PK\x01\x02")
@@ -601,6 +636,10 @@ fn archive(
     let mut names = HashSet::new();
     let mut root = false;
     let mut types = false;
+    let mut odf_declared = None;
+    let mut odf_content = false;
+    let mut odf_manifest = false;
+    let mut odf_ambiguous = false;
     for i in 0..z.len() {
         let Ok(mut f) = z.by_index(i) else {
             r.limit(format!(
@@ -639,11 +678,18 @@ fn archive(
             continue;
         }
         if !names.insert(norm.to_ascii_lowercase()) {
+            if matches!(
+                norm.to_ascii_lowercase().as_str(),
+                "mimetype" | "content.xml" | "meta-inf/manifest.xml"
+            ) {
+                odf_ambiguous = true;
+            }
             r.limit(format!(
                 "{member}: duplicate case-insensitive archive path."
             ));
             continue;
         }
+        privacy_name_hints(r, &raw_name, &member);
         if f.is_dir() {
             continue;
         }
@@ -657,21 +703,6 @@ fn archive(
                 Some("pptx") if norm == "ppt/presentation.xml" => root = true,
                 _ => {}
             }
-        }
-        if norm.split('/').any(|s| {
-            s == ".git"
-                || s == ".env"
-                || s.starts_with(".env.")
-                || s.eq_ignore_ascii_case("id_rsa")
-                || s.eq_ignore_ascii_case("id_ed25519")
-        }) {
-            r.add(
-                "sensitive_filename",
-                "high",
-                &member,
-                "Archive contains a potentially sensitive filename.",
-                "Remove unintended configuration, repository or key files from the sharing copy.",
-            );
         }
         if f.size() > ENTRY_LIMIT as u64 || f.size() > *budget as u64 {
             r.limit(format!("{member}: entry exceeds inspection budget."));
@@ -693,10 +724,35 @@ fn archive(
             continue;
         }
 
+        if odf.is_some() {
+            // ODF defines the first, uncompressed mimetype entry as the declared media type.
+            // This is a bounded marker check only, not verification of a valid ODF document.
+            if norm == "mimetype" && i == 0 && f.compression() == zip::CompressionMethod::Stored {
+                odf_declared = match buf.as_slice() {
+                    b"application/vnd.oasis.opendocument.text" => Some("odt"),
+                    b"application/vnd.oasis.opendocument.spreadsheet" => Some("ods"),
+                    b"application/vnd.oasis.opendocument.presentation" => Some("odp"),
+                    b"application/vnd.oasis.opendocument.graphics" => Some("odg"),
+                    b"application/vnd.oasis.opendocument.formula" => Some("odf"),
+                    _ => None,
+                };
+            }
+            odf_content |= norm == "content.xml";
+            odf_manifest |= norm == "META-INF/manifest.xml";
+        }
         if office.is_some() {
             office_entry(r, &norm, &buf, &member);
         } else {
             scan(r, &name, &buf, &member, budget, depth + 1);
+        }
+    }
+    if let Some(expected) = odf {
+        if odf_ambiguous || !odf_content || !odf_manifest || odf_declared.is_none() {
+            r.limit(format!(
+                "{loc}: ODF extension could not be verified against package markers."
+            ));
+        } else if odf_declared != Some(expected) {
+            r.limit("Extension does not match declared ODF media type.");
         }
     }
     if office.is_some() {
@@ -712,6 +768,58 @@ fn archive(
 }
 fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
     let lower = n.to_ascii_lowercase();
+    if lower.starts_with("_xmlsignatures/") || lower.contains("/_xmlsignatures/") {
+        r.add(
+            "office_signed",
+            "high",
+            loc,
+            "Package signature material exists.",
+            "Do not modify a signed package; use its original application's supported workflow.",
+        );
+    }
+    if lower == "docprops/custom.xml" || lower.starts_with("customxml/") {
+        r.add(
+            "office_custom_data",
+            "review",
+            loc,
+            "Custom properties or XML data are present; may include business or personal data.",
+            "Review custom properties and XML separately.",
+        );
+    }
+    if lower.starts_with("xl/pivotcache/")
+        || lower.starts_with("xl/querytables/")
+        || lower == "xl/connections.xml"
+        || lower.starts_with("xl/revisions/")
+        || lower.starts_with("xl/model/")
+        || lower == "xl/metadata.xml"
+    {
+        r.add("office_cached_data", "high", loc, "Spreadsheet cached, external connection, revision or model data may retain hidden records.", "Review underlying data and connections in the original application.");
+    }
+    if lower.contains("/printersettings/") {
+        r.add(
+            "office_printer_settings",
+            "review",
+            loc,
+            "Printer settings may retain device or environment information.",
+            "Review printer settings separately; core-property cleanup does not remove them.",
+        );
+    }
+    if lower.starts_with("docprops/thumbnail.") {
+        r.add(
+            "office_thumbnail",
+            "review",
+            loc,
+            "A package thumbnail exists and can show document content.",
+            "Review thumbnail and application preview separately.",
+        );
+    }
+    if lower.contains("/media/") || lower.starts_with("docprops/thumbnail.") {
+        if d.starts_with(b"\xff\xd8") {
+            jpeg(r, d, loc);
+        } else if d.starts_with(b"\x89PNG\r\n\x1a\n") {
+            png(r, d, loc);
+        }
+    }
     if lower.contains("/embeddings/")
         || lower.ends_with("vbaproject.bin")
         || lower.contains("/externallinks/")
@@ -727,6 +835,9 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
     }
     if lower.starts_with("word/comments")
         || lower.starts_with("ppt/comments/")
+        || lower == "ppt/commentauthors.xml"
+        || lower == "word/people.xml"
+        || lower.starts_with("xl/persons/")
         || lower.starts_with("xl/comments")
         || lower.starts_with("xl/threadedcomments/")
         || lower.contains("/comments/")
@@ -791,6 +902,47 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
     privacy_hints(r, &joined, loc);
     for node in doc.descendants().filter(|x| x.is_element()) {
         let tag = node.tag_name().name();
+        if (matches!(
+            tag,
+            "documentProtection"
+                | "sheetProtection"
+                | "workbookProtection"
+                | "writeProtection"
+                | "fileSharing"
+                | "modifyVerifier"
+        ) && node.attributes().len() > 0)
+            || tag == "Signature"
+            || node.attributes().any(|a| {
+                matches!(a.name(), "ContentType" | "Type")
+                    && (a.value().to_ascii_lowercase().contains("digital-signature")
+                        || a.value().to_ascii_lowercase().contains("macroenabled")
+                        || a.value().to_ascii_lowercase().contains("vbaproject")
+                        || a.value().to_ascii_lowercase().contains("rightsmanagement"))
+            })
+        {
+            r.add(
+                "office_protected",
+                "high",
+                loc,
+                "Protection, digital-signature or macro-related markup exists.",
+                "Do not automatically edit a protected, signed or macro-enabled document.",
+            );
+        }
+        if lower == "docprops/app.xml"
+            && matches!(tag, "Company" | "Manager" | "Template" | "HyperlinkBase")
+            && node.text().is_some_and(|t| !t.trim().is_empty())
+        {
+            r.add("office_extended_properties", "review", loc, "Extended properties contain organization, manager, template or hyperlink-base information.", "Review remaining extended properties; core-property cleanup does not remove them.");
+        }
+        if lower.starts_with("word/") && matches!(tag, "instrText" | "fldSimple" | "dataBinding") {
+            r.add(
+                "office_field_reference",
+                "review",
+                loc,
+                "Word contains fields or data bindings that may depend on document properties.",
+                "Review dynamic fields in Word; automatic core-property cleanup is refused.",
+            );
+        }
         let truth = |a: &str| matches!(node.attribute(a), Some("1" | "true" | "on"));
         if (lower.starts_with("word/")
             && matches!(tag, "vanish" | "webHidden" | "specVanish")
@@ -844,7 +996,21 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
         if lower == "docprops/core.xml"
             && matches!(
                 tag,
-                "creator" | "lastModifiedBy" | "description" | "keywords" | "title"
+                "creator"
+                    | "lastModifiedBy"
+                    | "description"
+                    | "keywords"
+                    | "title"
+                    | "subject"
+                    | "category"
+                    | "contentStatus"
+                    | "identifier"
+                    | "language"
+                    | "version"
+                    | "revision"
+                    | "created"
+                    | "modified"
+                    | "lastPrinted"
             )
             && node.text().is_some_and(|t| !t.trim().is_empty())
         {
@@ -852,7 +1018,7 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
                 "office_author",
                 "review",
                 loc,
-                "Core properties contain creator, editor, description, title or keywords.",
+                "Core properties contain author, description, title, date or other document metadata.",
                 "Review document properties in a copy.",
             );
         }
@@ -878,6 +1044,20 @@ fn office_entry(r: &mut Report, n: &str, d: &[u8], loc: &str) {
                 loc,
                 "Tracked revisions, moved text or comment references exist.",
                 "Review and resolve tracked edits on the copy.",
+            );
+        }
+        if lower.starts_with("xl/")
+            && matches!(tag, "headerFooter" | "definedName")
+            && node
+                .descendants()
+                .any(|n| n.is_text() && n.text().is_some_and(|t| !t.trim().is_empty()))
+        {
+            r.add(
+                "excel_auxiliary_content",
+                "review",
+                loc,
+                "Spreadsheet has named ranges/formulas or print header/footer text.",
+                "Review named ranges and print-only content independently.",
             );
         }
         if lower == "xl/workbook.xml"

@@ -1,0 +1,8 @@
+# Pinned versions from the successful local Magika lab; install only in trusted isolated venv.
+click==8.5.1
+flatbuffers==26.12.11
+magika==1.0.3
+numpy==2.6.0
+onnxruntime==1.32.0
+packaging==26.4
+protobuf==7.37.1

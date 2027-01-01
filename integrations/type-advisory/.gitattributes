@@ -1,0 +1,3 @@
+# Frozen file-type fixtures and predeclared truth: preserve exact bytes.
+holdout/** binary
+holdout-truth.json -text -diff

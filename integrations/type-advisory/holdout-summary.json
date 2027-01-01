@@ -1,0 +1,284 @@
+{
+  "total": 368,
+  "ordinary_holdout": 320,
+  "ordinary_formats": 16,
+  "native": {
+    "tp": 50,
+    "fp": 0,
+    "fn": 110,
+    "tn": 160
+  },
+  "magika": {
+    "tp": 160,
+    "fp": 0,
+    "fn": 0,
+    "tn": 160
+  },
+  "combined": {
+    "tp": 160,
+    "fp": 0,
+    "fn": 0,
+    "tn": 160
+  },
+  "uncertain_advisory": 0,
+  "classifier_errors": 0,
+  "native_status_unchanged": true,
+  "source_hashes_unchanged": true,
+  "init_ms": 24.03,
+  "total_batch_ms": 3053.52,
+  "batch_25_median_ms": 202.3,
+  "pdf_match_by_kind": {
+    "image": 4,
+    "malformed": 4,
+    "blank": 0,
+    "mixed": 0,
+    "text": 4,
+    "encrypted": 4
+  },
+  "pdf_results": [
+    {
+      "file": "route-blank-0.pdf",
+      "kind": "blank",
+      "expected": [],
+      "actual": [
+        1
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-blank-1.pdf",
+      "kind": "blank",
+      "expected": [],
+      "actual": [
+        1
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-blank-2.pdf",
+      "kind": "blank",
+      "expected": [],
+      "actual": [
+        1
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-blank-3.pdf",
+      "kind": "blank",
+      "expected": [],
+      "actual": [
+        1
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-text-0.pdf",
+      "kind": "text",
+      "expected": [],
+      "actual": [],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-text-1.pdf",
+      "kind": "text",
+      "expected": [],
+      "actual": [],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-text-2.pdf",
+      "kind": "text",
+      "expected": [],
+      "actual": [],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-text-3.pdf",
+      "kind": "text",
+      "expected": [],
+      "actual": [],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-image-0.pdf",
+      "kind": "image",
+      "expected": [
+        1,
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-image-1.pdf",
+      "kind": "image",
+      "expected": [
+        1,
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-image-2.pdf",
+      "kind": "image",
+      "expected": [
+        1,
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-image-3.pdf",
+      "kind": "image",
+      "expected": [
+        1,
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": true
+    },
+    {
+      "file": "route-mixed-0.pdf",
+      "kind": "mixed",
+      "expected": [
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-mixed-1.pdf",
+      "kind": "mixed",
+      "expected": [
+        1
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-mixed-2.pdf",
+      "kind": "mixed",
+      "expected": [
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-mixed-3.pdf",
+      "kind": "mixed",
+      "expected": [
+        1
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "error": null,
+      "match": false
+    },
+    {
+      "file": "route-encrypted-0.pdf",
+      "kind": "encrypted",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-encrypted-1.pdf",
+      "kind": "encrypted",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-encrypted-2.pdf",
+      "kind": "encrypted",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-encrypted-3.pdf",
+      "kind": "encrypted",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-malformed-0.pdf",
+      "kind": "malformed",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-malformed-1.pdf",
+      "kind": "malformed",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-malformed-2.pdf",
+      "kind": "malformed",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    },
+    {
+      "file": "route-malformed-3.pdf",
+      "kind": "malformed",
+      "expected": null,
+      "actual": null,
+      "error": "ValueError",
+      "match": true
+    }
+  ]
+}

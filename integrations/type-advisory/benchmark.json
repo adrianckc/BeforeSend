@@ -1,0 +1,20 @@
+{
+  "files": 25,
+  "baseline_median_ms": 55.77,
+  "with_advisory_median_ms": 210.55,
+  "baseline_runs_ms": [
+    60.526699999172706,
+    55.24320000040461,
+    55.40860000110115,
+    56.98139999731211,
+    55.76680000012857
+  ],
+  "advisory_runs_ms": [
+    207.84219999768538,
+    217.22509999744943,
+    210.55150000029244,
+    212.22209999905317,
+    209.95530000072904
+  ],
+  "scope": "local verified executable hash + scan; advisory additionally reads/rehashes and runs classifier; warm classifier"
+}

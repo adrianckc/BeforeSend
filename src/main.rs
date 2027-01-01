@@ -3,10 +3,21 @@ fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.is_empty() || args[0] == "--help" {
         println!(
-            "BeforeSend {} — local file privacy preflight\nUsage: beforesend --demo | beforesend scan FILE [FILE...] | beforesend scan-summary FILE [FILE...] | beforesend clean-image INPUT OUTPUT | ocr FILE | mask INPUT NEW.png X,Y,W,H [...] (Windows) | pdf-text ABS_PYTHON ABS_PACKAGES FILE | clean-batch EXISTING_FOLDER FILE [FILE...] (type q then Enter to cancel between copies)\nJSON output only. Exit 2 if any file needs review or is partly inspected. Exit 1 for invalid usage. No original file is modified.",
+            "BeforeSend {} — local file privacy preflight\nUsage: beforesend --demo | beforesend scan FILE [FILE...] | beforesend scan-summary FILE [FILE...] | scan-folder FOLDER | scan-folder-summary FOLDER | beforesend clean-image INPUT OUTPUT | beforesend clean-office INPUT NEW_OUTPUT REVIEWED_SHA256 | ocr FILE | mask INPUT NEW.png X,Y,W,H [...] (Windows) | pdf-text ABS_PYTHON ABS_PACKAGES FILE | clean-batch EXISTING_FOLDER FILE [FILE...] (type q then Enter to cancel between copies)\nJSON output only. Exit 2 if any file needs review or is partly inspected. Exit 1 for invalid usage. No original file is modified.",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
+    }
+    if (args[0] == "scan-folder" || args[0] == "scan-folder-summary") && args.len() == 2 {
+        let bundle = beforesend::bundle::scan_folder(&PathBuf::from(&args[1]));
+        let json = if args[0] == "scan-folder-summary" {
+            serde_json::to_string_pretty(&bundle.summary())
+        } else {
+            serde_json::to_string_pretty(&bundle)
+        };
+        println!("{}", json.unwrap());
+        // A folder-wide preflight always has scope limitations; never return clearance.
+        return ExitCode::from(2);
     }
     #[cfg(windows)]
     if args[0] == "ocr" && args.len() == 2 {
@@ -43,6 +54,25 @@ fn main() -> ExitCode {
             }
             Err(e) => {
                 eprintln!("Mask refused or failed: {e}. Do not share any incomplete output.");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    if args[0] == "clean-office" && args.len() == 4 {
+        let Some(digest) = args[3].to_str() else {
+            return ExitCode::FAILURE;
+        };
+        match beforesend::office_copy::clean_office_file(
+            &PathBuf::from(&args[1]),
+            &PathBuf::from(&args[2]),
+            digest,
+        ) {
+            Ok(r) => {
+                println!("{}", serde_json::to_string_pretty(&r).unwrap());
+                return ExitCode::SUCCESS;
+            }
+            Err(e) => {
+                eprintln!("Office copy refused or failed: {e}");
                 return ExitCode::FAILURE;
             }
         }

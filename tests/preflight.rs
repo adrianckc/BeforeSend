@@ -399,3 +399,97 @@ fn deterministic_truncations() {
         }
     }
 }
+
+#[test]
+fn jpeg_legacy_suffix_matches_signature_but_remains_partial() {
+    let sample = b"\xff\xd8\xff\xe1\x00\x08Exif\0\0\xff\xda";
+    for path in ["sample.jpe", "sample.jfif", "sample.JFIF"] {
+        let report = inspect(path, sample);
+        assert_eq!(report.status(), "partial");
+        assert_eq!(report.format, "JPEG");
+        assert!(
+            !report
+                .limitations
+                .iter()
+                .any(|s| s.contains("Extension does not match JPEG"))
+        );
+        assert!(codes(&report).contains(&"jpeg_app1"));
+    }
+    assert!(
+        inspect("sample.pdf", sample)
+            .limitations
+            .iter()
+            .any(|s| s.contains("Extension does not match JPEG"))
+    );
+}
+fn odf_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (path, body) in entries {
+        z.start_file(*path, options).unwrap();
+        z.write_all(body).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+#[test]
+fn odf_declared_package_markers_do_not_certify_privacy() {
+    let bytes = odf_zip(&[
+        ("mimetype", b"application/vnd.oasis.opendocument.text"),
+        ("content.xml", b"<text>synthetic</text>"),
+        ("META-INF/manifest.xml", b"<manifest/>"),
+    ]);
+    let correct = inspect("sample.odt", &bytes);
+    assert_eq!(correct.format, "ZIP");
+    assert_eq!(correct.status(), "partial");
+    assert!(
+        correct
+            .limitations
+            .iter()
+            .any(|s| s.contains("ODF privacy structures"))
+    );
+    assert!(
+        !correct
+            .limitations
+            .iter()
+            .any(|s| s.contains("Extension does not match"))
+    );
+    assert!(
+        inspect("sample.ods", &bytes)
+            .limitations
+            .iter()
+            .any(|s| s.contains("Extension does not match declared ODF"))
+    );
+    assert!(
+        inspect("sample.pdf", &bytes)
+            .limitations
+            .iter()
+            .any(|s| s.contains("Extension does not match ZIP"))
+    );
+}
+#[test]
+fn odf_wrong_missing_compressed_or_duplicate_marker_stays_unverified() {
+    let media = b"application/vnd.oasis.opendocument.text";
+    let missing = odf_zip(&[("mimetype", media), ("content.xml", b"<text/>")]);
+    let compressed = zip(&[
+        ("mimetype", media),
+        ("content.xml", b"<text/>"),
+        ("META-INF/manifest.xml", b"<manifest/>"),
+    ]);
+    let duplicate = odf_zip(&[
+        ("mimetype", media),
+        ("MIMETYPE", media),
+        ("content.xml", b"<text/>"),
+        ("META-INF/manifest.xml", b"<manifest/>"),
+    ]);
+    let unrelated = zip(&[("notes.txt", b"synthetic")]);
+    for data in [missing, compressed, duplicate, unrelated] {
+        let r = inspect("sample.odt", &data);
+        assert_eq!(r.status(), "partial");
+        assert!(
+            r.limitations
+                .iter()
+                .any(|s| s.contains("ODF extension could not be verified"))
+        );
+    }
+}
