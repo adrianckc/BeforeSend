@@ -1,0 +1,20 @@
+# BeforeSend independent candidate acceptance | 2027-01-02 HKT
+
+Version 1.1.0-rc.1; exact source `ea3bf9d14ad29d0afdceee2e139492fdc5d58fcf`; [CI 2/2](https://github.com/adrianckc/BeforeSend/actions/runs/53236181754). Locally compiled Windows release build, unsigned. CI is source validation, not proof these binaries are identical to CI artifacts.
+
+## Corpus and boundaries
+300 content-distinct originals and coarse source groups, frozen before detector evaluation: 19 Hong Kong C&SD aggregate CSV data masters, 66 DOCX, 66 XLSX, 66 PPTX, 30 PDF, 20 PNG, 15 JPEG, 8 GIF and 10 TIFF. 281 are upstream QA fixtures, not randomly sampled real client documents. Sources: C&SD/HKSAR Government [reuse notice](https://www.censtatd.gov.hk/en/page_31.html), [Annual Digest](https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-b1010003/resource/0547ede9-f5fb-4e9b-973d-d8ab2d3af692) and [Hong Kong in Figures](https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-b1010006/resource/edec0609-4630-4e00-9e07-436ad1f977fd), [Apache POI](https://github.com/apache/poi), [LibreOffice](https://github.com/LibreOffice/core), [Apache PDFBox](https://github.com/apache/pdfbox), [Pillow](https://github.com/python-pillow/Pillow). File names in test folders are anonymized, original bytes unchanged. All GitHub blobs matched published git blob SHA1 and pinned source commits. No third-party sources redistributed or rendered; no claims about overlap with Magika training. Same-byte wrong-suffix derivatives are 300 paired controls, not extra independent documents.
+
+## Actual native Magika 1.0.3 (offline)
+- Correct suffix: 296 compatible, 4 uncertain, 0 mismatch warnings (0/300 false mismatch warnings).
+- Wrong suffix: 296/300 hints (98.67%); four uncertain, none classified as a confident compatible mismatch. All 300 wrong-suffix native inspections PARTIAL.
+- 600 paired file assessments compared pre/post native reports, all invariant; all source hashes retained. No advisory failures.
+- Labelled OOXML structure using independent XML parser before scan: core metadata TP186 TN12, hidden sheets TP2 TN64, hidden rows/columns TP3 TN63, notes TP13 TN53. No FP/FN for these four scoped labels, 396 label observations total. Not general DLP precision/recall, not human judgement of sensitivity.
+- Original reports: 18 no_findings, 1 review, 281 partial. None is a safety clearance.
+
+## Office copy guardrails
+198 original OOXML documents: 128 accepted, 70 refused without writing output. All originals unchanged. Strict ZIP entry comparison initially flagged 5 cases (193/198). Adjudication: 36 empty ZIP directory records deliberately removed in 5 archives, as container metadata; all actual file parts other than sanitized core metadata byte-identical. No unresolved payload regression (198/198 documented scope). Refusal coverage is guardrail behavior, not proof that all refusals are optimal.
+Two sets of self-generated files verified in real Word, Excel and PowerPoint, 3/3 normal plus 3/3 explicit directory-entry variant (12 pages total), visual pixel hashes, text and application semantics identical, source and copy hashes unchanged; real third-party files were never opened. Author-field and hidden-sheet cases refused; speaker notes preserved and warned; extra Chinese label split over formatting runs in the packaged synthetic DOCX still warns after copy and matched digits not exported. Human Beta and signing remain mandatory release gates.
+
+## Human review protocol
+Only the synthetic kit is being distributed. No actual employee/customer files, personal identifiers or private report export. Do not disable OS security or bypass an organizational policy, and never click through an unexpected warning. Ask testers to complete tasks independently, record exact result and duration, report blocked launches separately. At least three independent human evaluators recommended; no critical regression, misleading safety clearance, overwrite, or lost warning. No human feedback yet. No main merge, Release or beta distribution to third parties was performed.

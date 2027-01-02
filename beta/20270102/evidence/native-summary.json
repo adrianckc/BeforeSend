@@ -1,0 +1,129 @@
+{
+  "source_commit": "ea3bf9d14ad29d0afdceee2e139492fdc5d58fcf",
+  "ci_run": 53236181754,
+  "harness_sha256": "14b65f0402326c6f75fc989992e1f2b41406148203f77927172bcb0fc69fd9ae",
+  "cli_sha256": "c5015c098e2c5012996dd40aea5a1ae4756de3ef0d627b14f72d449353dfd371",
+  "manifest_sha256": "35e1cdffc7c89e8d53ec2cb592c943cbaabe193c9fab3f6fb321a655c8868cc8",
+  "privacy_labels_sha256": "49ed0f8d43133a2fa90cc95e77e72f0bd428841fcfd463eed2aa626d9fc873c0",
+  "unique_originals": 300,
+  "renamed_derivatives": 300,
+  "native_report_invariance": 300,
+  "original_status": {
+    "no_findings": 18,
+    "review": 1,
+    "partial": 281
+  },
+  "renamed_status": {
+    "partial": 300
+  },
+  "advisory": {
+    "normal": {
+      "mismatch": 0,
+      "no_mismatch": 300,
+      "errors": 0,
+      "reasons": {
+        "compatible": 296,
+        "uncertain": 4
+      }
+    },
+    "rename": {
+      "mismatch": 296,
+      "no_mismatch": 4,
+      "errors": 0,
+      "reasons": {
+        "mismatch": 296,
+        "uncertain": 4
+      }
+    }
+  },
+  "per_format": {
+    "csv": {
+      "n": 19,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 19,
+      "renamed_uncertain": 0
+    },
+    "docx": {
+      "n": 66,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 66,
+      "renamed_uncertain": 0
+    },
+    "gif": {
+      "n": 8,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 8,
+      "renamed_uncertain": 0
+    },
+    "jpg": {
+      "n": 15,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 15,
+      "renamed_uncertain": 0
+    },
+    "pdf": {
+      "n": 30,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 30,
+      "renamed_uncertain": 0
+    },
+    "png": {
+      "n": 20,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 20,
+      "renamed_uncertain": 0
+    },
+    "pptx": {
+      "n": 66,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 66,
+      "renamed_uncertain": 0
+    },
+    "tif": {
+      "n": 6,
+      "normal_mismatch": 0,
+      "normal_uncertain": 0,
+      "renamed_mismatch": 6,
+      "renamed_uncertain": 0
+    },
+    "tiff": {
+      "n": 4,
+      "normal_mismatch": 0,
+      "normal_uncertain": 1,
+      "renamed_mismatch": 3,
+      "renamed_uncertain": 1
+    },
+    "xlsx": {
+      "n": 66,
+      "normal_mismatch": 0,
+      "normal_uncertain": 3,
+      "renamed_mismatch": 63,
+      "renamed_uncertain": 3
+    }
+  },
+  "structural_truth": {
+    "office_author": {
+      "TP": 186,
+      "TN": 12
+    },
+    "excel_hidden_sheet": {
+      "TN": 64,
+      "TP": 2
+    },
+    "excel_hidden_cells": {
+      "TN": 63,
+      "TP": 3
+    },
+    "powerpoint_notes": {
+      "TN": 53,
+      "TP": 13
+    }
+  }
+}

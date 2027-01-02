@@ -1,0 +1,92 @@
+{
+  "n": 198,
+  "accepted": 128,
+  "refused": 70,
+  "guardrail_pass": 193,
+  "failed": [
+    {
+      "id": "case-082",
+      "ext": "docx",
+      "accepted": true,
+      "source_unchanged": true,
+      "same_members": false,
+      "noncore_identical": false,
+      "core_empty": true,
+      "output_status": "partial",
+      "metadata_warning_removed": true,
+      "notes_preserved_warning": true,
+      "hidden_sheet_accepted": false,
+      "pass": false
+    },
+    {
+      "id": "case-106",
+      "ext": "xlsx",
+      "accepted": true,
+      "source_unchanged": true,
+      "same_members": false,
+      "noncore_identical": false,
+      "core_empty": true,
+      "output_status": "partial",
+      "metadata_warning_removed": true,
+      "notes_preserved_warning": true,
+      "hidden_sheet_accepted": false,
+      "pass": false
+    },
+    {
+      "id": "case-117",
+      "ext": "xlsx",
+      "accepted": true,
+      "source_unchanged": true,
+      "same_members": false,
+      "noncore_identical": false,
+      "core_empty": true,
+      "output_status": "partial",
+      "metadata_warning_removed": true,
+      "notes_preserved_warning": true,
+      "hidden_sheet_accepted": false,
+      "pass": false
+    },
+    {
+      "id": "case-129",
+      "ext": "xlsx",
+      "accepted": true,
+      "source_unchanged": true,
+      "same_members": false,
+      "noncore_identical": false,
+      "core_empty": true,
+      "output_status": "partial",
+      "metadata_warning_removed": true,
+      "notes_preserved_warning": true,
+      "hidden_sheet_accepted": false,
+      "pass": false
+    },
+    {
+      "id": "case-205",
+      "ext": "pptx",
+      "accepted": true,
+      "source_unchanged": true,
+      "same_members": false,
+      "noncore_identical": false,
+      "core_empty": true,
+      "output_status": "partial",
+      "metadata_warning_removed": true,
+      "notes_preserved_warning": true,
+      "hidden_sheet_accepted": false,
+      "pass": false
+    }
+  ],
+  "per_format": {
+    "docx": {
+      "accepted": 42,
+      "refused": 24
+    },
+    "xlsx": {
+      "accepted": 36,
+      "refused": 30
+    },
+    "pptx": {
+      "accepted": 50,
+      "refused": 16
+    }
+  }
+}

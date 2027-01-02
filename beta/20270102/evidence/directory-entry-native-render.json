@@ -1,0 +1,43 @@
+[
+  {
+    "format": "word",
+    "pages": 2,
+    "application": {
+      "version": "16.0",
+      "pages": 2,
+      "text": "Synthetic Office review\rSynthetic text \u9999\u6e2f\u7e41\u9ad4\u4e2d\u6587\rItem\r\u0007Amount\r\u0007\r\u0007Alpha\r\u000742\r\u0007\r\u0007\f\rPage two\rBody preservation check.\r"
+    },
+    "page_hashes": [
+      "0e749086f0cbfce33d96327fc42990fa52ed28f70ec77479f746d98f466f0736",
+      "bf1a8725356b698e8faec3c8456fe7a6ec4b3c0ddbda869a9905abfd0acb4513"
+    ]
+  },
+  {
+    "format": "excel",
+    "pages": 2,
+    "application": {
+      "version": "16.0",
+      "formula": "=SUM(B2:B3)",
+      "result": 42.0,
+      "sheets": 1,
+      "charts": 1
+    },
+    "page_hashes": [
+      "e27953d1941fa03d0eb908db983d632025dabfe83fe2ea85108432e85a50038e",
+      "782a10263e7d90aa47b4cc172e0bbbeee26c7c910661ecdd50bf883448b8bba0"
+    ]
+  },
+  {
+    "format": "ppt",
+    "pages": 2,
+    "application": {
+      "version": "16.0",
+      "slides": 2,
+      "first_text": "Synthetic slide 1"
+    },
+    "page_hashes": [
+      "5b0e0d60fb0993811a798e4fda53fa7d1390d585e9b16d692a29bfc2bd4bba5b",
+      "c4c29069d9436e98fc629d234537a6ab5702b25e5ae41b0f52ebae507d34dfd5"
+    ]
+  }
+]

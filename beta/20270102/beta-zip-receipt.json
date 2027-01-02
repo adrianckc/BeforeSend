@@ -1,0 +1,16 @@
+{
+  "file": "BeforeSend-1.1.0-rc.1-ea3bf9d-Human-Beta.zip",
+  "sha256": "5edc38e4a6f134a728a14896c386414c15a24ed9247de227d00115e78bd99d32",
+  "bytes": 2875356,
+  "binary_hashes": {
+    "beforesend.exe": {
+      "sha256": "c5015c098e2c5012996dd40aea5a1ae4756de3ef0d627b14f72d449353dfd371",
+      "signature": "NotSigned"
+    },
+    "beforesend-desktop.exe": {
+      "sha256": "eaedab10c76c1cf9b22817966029cbb40d11c3388dba5aa7d03d521b01f836ae",
+      "signature": "NotSigned"
+    }
+  },
+  "source_commit": "ea3bf9d14ad29d0afdceee2e139492fdc5d58fcf"
+}

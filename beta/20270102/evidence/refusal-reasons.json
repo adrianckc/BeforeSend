@@ -1,0 +1,10 @@
+{
+  "Office copy refused or failed: Unsupported or high-risk Office content remains. Use Document Inspector on a separate copy; no automatic copy created.": 55,
+  "Office copy refused or failed: Expected exact non-macro Office content types.": 8,
+  "Office copy refused or failed: Expected a unique internal main and core-property relationship.": 1,
+  "Office copy refused or failed: Office XML exceeds depth limit.": 1,
+  "Office copy refused or failed: Unexpected Office main-part root.": 1,
+  "Office copy refused or failed: Unsafe or duplicate Office member path.": 1,
+  "Office copy refused or failed: Unsupported Office XML encoding.": 2,
+  "Office copy refused or failed: Malformed or corrupt Office member.": 1
+}

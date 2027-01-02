@@ -1,0 +1,2096 @@
+[
+  {
+    "id": "case-001",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-002",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-003",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-004",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-005",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-006",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-007",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-008",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-009",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-010",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-011",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-012",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-013",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-014",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-015",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-016",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-017",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-018",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-019",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-020",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-021",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-022",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-023",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-024",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-025",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-026",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-027",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-028",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-029",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-030",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-031",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-032",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-033",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-034",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-035",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-036",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-037",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-038",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-039",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-040",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-041",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-042",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-043",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-044",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-045",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-046",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-047",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-048",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-049",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-050",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-051",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-052",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-053",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-054",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-055",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-056",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-057",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-058",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-059",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-060",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-061",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-062",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-063",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-064",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-065",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-066",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-067",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-068",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-069",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-070",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-071",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-072",
+    "truth": {
+      "office_author": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-073",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-074",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-075",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-076",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-077",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-078",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-079",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-080",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-081",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-082",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-083",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-084",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-085",
+    "truth": {
+      "office_author": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-086",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-087",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-088",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-089",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-090",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-091",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-092",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-093",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-094",
+    "truth": {
+      "office_author": false,
+      "excel_hidden_sheet": true,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-095",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-096",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-097",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-098",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-099",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-100",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-101",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-102",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-103",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-104",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-105",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-106",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-107",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-108",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-109",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-110",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-111",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-112",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-113",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-114",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-115",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-116",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-117",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-118",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-119",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-120",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-121",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-122",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-123",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-124",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-125",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-126",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": true,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-127",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-128",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-129",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-130",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-131",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-132",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-133",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-134",
+    "truth": {
+      "office_author": false,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-135",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-136",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-137",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-138",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-139",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-140",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-141",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-142",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-143",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-144",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-145",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-146",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-147",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-148",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-149",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-150",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-151",
+    "truth": {
+      "office_author": true,
+      "excel_hidden_sheet": false,
+      "excel_hidden_cells": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-152",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-153",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-154",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-155",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-156",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-157",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-158",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-159",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-160",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-161",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-162",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-163",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-164",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-165",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-166",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-167",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-168",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-169",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-170",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-171",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-172",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-173",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-174",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-175",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-176",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-177",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-178",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-179",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-180",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-181",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-182",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-183",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-184",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-185",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-186",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-187",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-188",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-189",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-190",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-191",
+    "truth": {
+      "office_author": false,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-192",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-193",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-194",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-195",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-196",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-197",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-198",
+    "truth": {
+      "office_author": false,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-199",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-200",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-201",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-202",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-203",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-204",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": true
+    },
+    "error": null
+  },
+  {
+    "id": "case-205",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-206",
+    "truth": {
+      "office_author": false,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-207",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-208",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-209",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-210",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-211",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-212",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-213",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-214",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-215",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-216",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-217",
+    "truth": {
+      "office_author": true,
+      "powerpoint_notes": false
+    },
+    "error": null
+  },
+  {
+    "id": "case-218",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-219",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-220",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-221",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-222",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-223",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-224",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-225",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-226",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-227",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-228",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-229",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-230",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-231",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-232",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-233",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-234",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-235",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-236",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-237",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-238",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-239",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-240",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-241",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-242",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-243",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-244",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-245",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-246",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-247",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-248",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-249",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-250",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-251",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-252",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-253",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-254",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-255",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-256",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-257",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-258",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-259",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-260",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-261",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-262",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-263",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-264",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-265",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-266",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-267",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-268",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-269",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-270",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-271",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-272",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-273",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-274",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-275",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-276",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-277",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-278",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-279",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-280",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-281",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-282",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-283",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-284",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-285",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-286",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-287",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-288",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-289",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-290",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-291",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-292",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-293",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-294",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-295",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-296",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-297",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-298",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-299",
+    "truth": {},
+    "error": null
+  },
+  {
+    "id": "case-300",
+    "truth": {},
+    "error": null
+  }
+]
