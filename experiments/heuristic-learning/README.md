@@ -22,3 +22,10 @@ Frozen fixture SHA-256 (Windows original bytes):
 Reproduce regression with cargo test --locked --test heuristic_phone_lab; both test splits enforce expected results by default. Run full cargo test --locked and standard CI before a release.
 ## Local verification
 2027-01-02: cargo fmt --all --check passed; cargo test --locked --offline 83 passed / 1 intentionally ignored optional live Magika test. Two mandatory new Rust tests cover all 22 synthetic cases. No Windows GUI, real Word rendering or volunteer beta test was performed in this round; the same-product Office ZIP remains a separate verification gate. No remote pushes, release or deployed change.
+
+## Candidate CI supplementary checks
+Git blob SHA-256 (canonical committed fixture bytes, distinct from the original Windows checkout where newline conversion applies):
+- development.json: 645d16f0ae92d06cb26c7d128700cafa8d53e9c82ebb640b796b04c714852988
+- holdout.json: 1ce83552fe3c213895da234dd4ce2a17af81758c36cc7f1e7e0e12c7815dd86a
+
+The native office_copy regression tests the same labelled dummy number split across formatting runs, separate Word paragraphs, an order reference, one rich shared string, separate spreadsheet shared strings, and a metadata-cleaned copy. The finding still appears on the copy without exposing the dummy number, the source is unchanged, and the document XML is identical. These are six synthetic extraction/copy scenarios, not actual Office visual rendering, not a new frozen holdout, and not a substitute for human beta.

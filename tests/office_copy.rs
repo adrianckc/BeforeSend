@@ -122,3 +122,84 @@ fn inspection_detects_new_office_metadata_without_values() {
     let json = serde_json::to_string(&r).unwrap();
     assert!(!json.contains("synthetic@example.invalid") && !json.contains("DEMO ORGANIZATION"));
 }
+
+#[test]
+fn chinese_phone_text_boundaries_and_safer_copy() {
+    const NUMBER: &str = "2789 1234";
+    let label = "\u{96fb}\u{8a71}\u{ff1a}";
+    let document = |paragraphs: &str| {
+        format!(
+            r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{paragraphs}</w:body></w:document>"#
+        )
+    };
+    let run = |text: &str| format!(r#"<w:r><w:t xml:space="preserve">{text}</w:t></w:r>"#);
+    let hit = |r: &beforesend::Report| {
+        assert!(!serde_json::to_string(r).unwrap().contains(NUMBER));
+        r.findings.iter().any(|f| f.code == "possible_hk_phone")
+    };
+    let same = document(&format!(
+        "<w:p>{}{}{}</w:p>",
+        run(label),
+        run("2789 "),
+        run("1234")
+    ));
+    let separate = document(&format!(
+        "<w:p>{}</w:p><w:p>{}</w:p>",
+        run(label),
+        run(NUMBER)
+    ));
+    let reference = document(&format!(
+        "<w:p>{}</w:p>",
+        run(&format!("\u{8a02}\u{55ae}\u{ff1a}{NUMBER}"))
+    ));
+    assert!(hit(&inspect("same.docx", &make(same.as_bytes(), &[]))));
+    assert!(!hit(&inspect(
+        "separate.docx",
+        &make(separate.as_bytes(), &[])
+    )));
+    assert!(!hit(&inspect(
+        "reference.docx",
+        &make(reference.as_bytes(), &[])
+    )));
+
+    let xlsx = |content: &str| {
+        let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        z.start_file("xl/sharedStrings.xml", opts).unwrap();
+        z.write_all(format!(r#"<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">{content}</sst>"#).as_bytes()).unwrap();
+        z.finish().unwrap().into_inner()
+    };
+    assert!(hit(&inspect(
+        "same.xlsx",
+        &xlsx(&format!(
+            "<si><r><t>{label}</t></r><r><t>{NUMBER}</t></r></si>"
+        ))
+    )));
+    assert!(!hit(&inspect(
+        "separate.xlsx",
+        &xlsx(&format!("<si><t>{label}</t></si><si><t>{NUMBER}</t></si>"))
+    )));
+
+    let f = Fixture::new();
+    let src = f.0.join("original.docx");
+    let dst = f.0.join("review-copy.docx");
+    let bytes = make(same.as_bytes(), &[]);
+    fs::write(&src, &bytes).unwrap();
+    let r = inspect_file(&src);
+    assert!(hit(&r));
+    let copy = clean_office_file(&src, &dst, &r.sha256).unwrap();
+    assert!(hit(&copy.output));
+    let output = inspect_file(&dst);
+    assert!(hit(&output));
+    assert!(!output.findings.iter().any(|f| f.code == "office_author"));
+    assert_eq!(fs::read(&src).unwrap(), bytes);
+    let mut z = zip::ZipArchive::new(Cursor::new(fs::read(&dst).unwrap())).unwrap();
+    let mut d = Vec::new();
+    use std::io::Read;
+    z.by_name("word/document.xml")
+        .unwrap()
+        .read_to_end(&mut d)
+        .unwrap();
+    assert_eq!(d, same.as_bytes());
+}
