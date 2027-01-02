@@ -1,0 +1,18 @@
+[
+ {"id":"h1", "text":"負責人聯絡電話：2789 1234（辦公）", "want":true},
+ {"id":"h2", "text":"手機: 9876-1234", "want":true},
+ {"id":"h3", "text":"联系号码：　67891234", "want":true},
+ {"id":"h4", "text":"手提電話：68881234", "want":true},
+ {"id":"h5", "text":"联系电话: 55551234", "want":true},
+ {"id":"h6", "text":"電話：+852 23451234", "want":true},
+ {"id":"h7", "text":"mobile: 9123 1234", "want":true},
+ {"id":"h8", "text":"編號：98761234", "want":false},
+ {"id":"h9", "text":"電話費：91231234", "want":false},
+ {"id":"h10", "text":"電話：+86 13812345678", "want":false},
+ {"id":"h11", "text":"電話：6123456789", "want":false},
+ {"id":"h12", "text":"手機：12345678", "want":false},
+ {"id":"h13", "text":"日期：20270102", "want":false},
+ {"id":"h14", "text":"電話機存貨：23451234", "want":false},
+ {"id":"h15", "text":"電話：81234567", "want":true},
+ {"id":"h16", "text":"聯絡號碼: 51234567", "want":true}
+]

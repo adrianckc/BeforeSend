@@ -90,6 +90,7 @@ fn hkid(s: &str) -> bool {
 }
 pub(crate) fn scan_text(r: &mut Report, s: &str, loc: &str) {
     static PHONE: OnceLock<Regex> = OnceLock::new();
+    static PHONE_ZH: OnceLock<Regex> = OnceLock::new();
     if hkid(s) {
         r.add(
             "possible_hkid",
@@ -107,6 +108,16 @@ pub(crate) fn scan_text(r: &mut Report, s: &str, loc: &str) {
             .unwrap()
         })
         .is_match(s)
+        || PHONE_ZH
+            .get_or_init(|| {
+                // Explicit Chinese phone labels only. Never infer a contact number
+                // from an arbitrary eight-digit identifier.
+                Regex::new(
+                    r"(?:電話|手機|手提電話|聯絡電話|聯絡號碼|电话|手机|联系电话|联系号码)[ \t　]*[:：][ \t　]*(?:\+852[ -]?)?[2356789][0-9]{3}[ -]?[0-9]{4}(?-u:\b)",
+                )
+                .unwrap()
+            })
+            .is_match(s)
     {
         r.add(
             "possible_hk_phone",

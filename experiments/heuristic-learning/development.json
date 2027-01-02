@@ -1,0 +1,8 @@
+[
+ {"id":"dev-hk-trad", "text":"聯絡電話：2345 6789", "want":true},
+ {"id":"dev-hk-simple", "text":"手机: 91234567", "want":true},
+ {"id":"dev-benign-ref", "text":"交易編號：98765432", "want":false},
+ {"id":"dev-english", "text":"phone: 61234567", "want":true},
+ {"id":"dev-invalid-prefix", "text":"電話：12345678", "want":false},
+ {"id":"dev-global", "text":"電話：+852 31234567", "want":true}
+]
